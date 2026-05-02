@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=360">
+  <title>Local2FA</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+  <!-- ─── PIN Setup Screen ─── -->
+  <div id="screen-pin-setup" class="screen hidden">
+    <div class="l2-topbar">
+      <div class="l2-brand">
+        <div class="l2-brand-mark">2F</div>
+        <span>Local2FA</span>
+      </div>
+    </div>
+    <div class="pin-setup-content">
+      <div>
+        <div class="pin-setup-header">
+          <div class="key-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          </div>
+          <h2 id="pin-setup-title">Create a PIN</h2>
+          <p id="pin-setup-desc">Set a 4-6 digit PIN to protect your accounts. Never leaves your device.</p>
+        </div>
+        <div class="l2-pin-dots" id="pin-setup-dots"></div>
+        <div class="l2-strength" id="pin-setup-strength">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p class="l2-hint" id="pin-setup-hint">Lose this and you lose access to your accounts.</p>
+        <p class="l2-hint" id="pin-setup-error" style="color: var(--danger); display: none;"></p>
+      </div>
+      <div class="l2-keypad" id="keypad-setup"></div>
+    </div>
+  </div>
+
+  <!-- ─── PIN Unlock Screen ─── -->
+  <div id="screen-pin-unlock" class="screen hidden">
+    <div class="l2-topbar">
+      <div class="l2-brand">
+        <div class="l2-brand-mark">2F</div>
+        <span>Local2FA</span>
+      </div>
+    </div>
+    <div class="pin-screen-content">
+      <div class="pin-center">
+        <div class="l2-brand-mark" style="width:44px;height:44px;border-radius:12px;font-size:16px;margin-bottom:14px;">2F</div>
+        <div class="pin-title" id="unlock-title">Local2FA</div>
+        <div class="pin-desc" id="unlock-desc">Enter your PIN to continue</div>
+        <div class="l2-pin-dots" id="pin-unlock-dots"></div>
+        <p class="l2-hint" id="pin-unlock-error" style="color: var(--danger); display: none;"></p>
+        <button class="pin-forgot" id="btn-forgot">Forgot PIN</button>
+      </div>
+      <div id="lockout-banner" class="l2-lockout" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+        <span id="lockout-msg">5 wrong attempts. Wait before trying again.</span>
+        <span class="timer" id="lockout-timer">00:30</span>
+      </div>
+      <div class="l2-keypad" id="keypad-unlock"></div>
+    </div>
+  </div>
+
+  <!-- ─── Account List Screen ─── -->
+  <div id="screen-accounts" class="screen hidden">
+    <div class="l2-topbar">
+      <div class="l2-brand">
+        <div class="l2-brand-mark">2F</div>
+        <span>Local2FA</span>
+      </div>
+      <div class="l2-topbar-actions">
+        <button class="l2-icon-btn" id="btn-add" title="Add account manually">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="l2-icon-btn" id="btn-settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="l2-search">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" id="search-input" placeholder="Search">
+    </div>
+
+    <div id="accounts-list" class="scroll-y" style="flex:1;min-height:0;"></div>
+
+    <div id="empty-state" class="l2-empty hidden">
+      <div class="l2-empty-art">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v3M14 21h3M21 21v.01"/></svg>
+      </div>
+      <div>
+        <h3>No accounts yet</h3>
+        <p style="margin-top:6px">Right-click any 2FA QR code and select "Save 2FA Code", or tap + to add manually.</p>
+      </div>
+    </div>
+
+    <div class="l2-footer">
+      <div><span class="status-dot"></span><span id="footer-count">Local · 0 accounts</span></div>
+      <div class="next-code" id="footer-timer"></div>
+    </div>
+
+    <div class="l2-toast" id="toast">
+      <div class="check-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <span id="toast-text">Copied</span>
+    </div>
+  </div>
+
+  <!-- ─── Settings Screen ─── -->
+  <div id="screen-settings" class="screen hidden">
+    <div class="l2-topbar">
+      <div class="l2-brand">
+        <button class="l2-icon-btn" id="btn-back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span>Settings</span>
+      </div>
+    </div>
+    <div class="scroll-y" style="flex:1;min-height:0;padding-top:4px;">
+      <div class="l2-section-title">SECURITY</div>
+      <div class="l2-set-group">
+        <div class="l2-set-row" id="btn-change-pin">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          </div>
+          <div class="text">
+            <div class="title">Change PIN</div>
+            <div class="desc">Update your current PIN</div>
+          </div>
+          <div class="chev">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="m9 18 6-6-6-6"/></svg>
+          </div>
+        </div>
+        <div class="l2-set-row" id="btn-lock">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <div class="text">
+            <div class="title">Lock now</div>
+            <div class="desc">Require PIN to access</div>
+          </div>
+          <div class="chev">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="m9 18 6-6-6-6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="l2-section-title">DATA</div>
+      <div class="l2-set-group">
+        <div class="l2-set-row" id="btn-export">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          </div>
+          <div class="text">
+            <div class="title">Export JSON</div>
+            <div class="desc">Download all accounts</div>
+          </div>
+          <div class="chev">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="m9 18 6-6-6-6"/></svg>
+          </div>
+        </div>
+        <div class="l2-set-row" id="btn-import">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+          </div>
+          <div class="text">
+            <div class="title">Import JSON</div>
+            <div class="desc">Restore from backup</div>
+          </div>
+          <div class="chev">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="m9 18 6-6-6-6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="l2-section-title">ABOUT</div>
+      <div class="l2-set-group">
+        <div class="l2-set-row" style="cursor:default;">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          </div>
+          <div class="text">
+            <div class="title">Version</div>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-3);">1.0.0</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings-status" class="l2-footer" style="display:none;">
+      <div id="settings-status-text" style="color:var(--success);"></div>
+    </div>
+  </div>
+
+  <!-- ─── Import Mode Overlay ─── -->
+  <div id="import-overlay" class="import-overlay hidden">
+    <div class="import-panel">
+      <h3>Import accounts</h3>
+      <p id="import-count" style="font-size:12px;color:var(--text-3);margin-bottom:12px;"></p>
+      <label><input type="radio" name="import-mode" value="merge" checked> Merge (skip duplicates)</label>
+      <label><input type="radio" name="import-mode" value="replace"> Replace all</label>
+      <div class="import-actions">
+        <button class="l2-btn l2-btn-ghost" id="btn-import-cancel">Cancel</button>
+        <button class="l2-btn l2-btn-primary" id="btn-import-confirm">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="import-file" accept=".json">
+
+  <script src="../lib/otpauth.js"></script>
+  <script src="../lib/qrcode-generator.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
