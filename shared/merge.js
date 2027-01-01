@@ -50,7 +50,7 @@ export function checkVault(vault) {
       // Only a deleted account can be purged. Merging keeps this true, so a
       // missing key always means deleted and purged, never a living account.
       (a.purge === null || (isStamp(a.purge) && a.del !== null && a.del.seen >= a.purge)) &&
-      (a.otp === null ? isPurged(a) : isObject(a.otp) && typeof a.otp.secret === "string"));
+      (a.otp === null ? isPurged(a) : isObject(a.otp) && typeof a.otp.secret === "string" && normalizeSecret(a.otp.secret) !== ""));
   return ok ? vault : fail("bad-vault");
 }
 

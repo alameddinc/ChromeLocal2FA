@@ -189,6 +189,16 @@ test("unknown vault version and a living account without a key are refused", () 
   }
 });
 
+test("a key that is empty once normalized is refused when added and when merged", () => {
+  const account = one.accounts[ID(1)];
+  for (const secret of ["", " \t\n", "= ="]) {
+    assert.throws(() => M.addAccount(M.emptyVault(), ID(1), { ...sample, secret }, account.restored), /bad-vault/);
+    const broken = { ...one, accounts: { [ID(1)]: { ...account, otp: { ...account.otp, secret } } } };
+    assert.throws(() => M.mergeVaults(broken, M.emptyVault()), /bad-vault/);
+    assert.throws(() => M.mergeVaults(M.emptyVault(), broken), /bad-vault/);
+  }
+});
+
 test("random three-device histories: merge order never matters and no key is lost", () => {
   let seed = 28;
   const rnd = n => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0, (seed >>> 8) % n);
