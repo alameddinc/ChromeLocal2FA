@@ -179,7 +179,18 @@ function isSameAccount(a, b) {
   return a.issuer === b.issuer && a.label === b.label && norm(a.secret) === norm(b.secret);
 }
 
-async function saveAccountToStorage(account) {
+// One lock for the popup and the service worker, so an account can't be queued
+// between the last check and the delete. Not reentrant: never nest calls.
+// Keep the name in sync with popup/popup.js.
+function withStorageLock(fn) {
+  return navigator.locks.request("local2fa-storage", fn);
+}
+
+function saveAccountToStorage(account) {
+  return withStorageLock(() => queueAccount(account));
+}
+
+async function queueAccount(account) {
   const pinResult = await chrome.storage.local.get(PIN_HASH_KEY);
   const pinHash = pinResult[PIN_HASH_KEY];
   if (!pinHash) {

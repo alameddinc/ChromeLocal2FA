@@ -156,7 +156,7 @@
           </div>
           <div class="text">
             <div class="title">Export JSON</div>
-            <div class="desc">Download all accounts</div>
+            <div class="desc">Download all accounts (not encrypted, keep it safe)</div>
           </div>
           <div class="chev">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="m9 18 6-6-6-6"/></svg>
@@ -209,7 +209,38 @@
     </div>
   </div>
 
+  <!-- ─── Backup Before Bulk Delete Overlay ─── -->
+  <div id="backup-overlay" class="import-overlay hidden">
+    <div class="import-panel">
+      <h3 id="backup-title"></h3>
+      <p id="backup-desc" class="backup-text"></p>
+      <p id="backup-warning" class="backup-text backup-warning"></p>
+      <button class="l2-btn l2-btn-ghost backup-step" id="btn-backup-save">1. Save backup file</button>
+      <button class="l2-btn l2-btn-ghost backup-step" id="btn-backup-check">2. Select the saved file to check it</button>
+      <p id="backup-status" class="backup-text"></p>
+      <div class="import-actions">
+        <button class="l2-btn l2-btn-ghost" id="btn-backup-cancel">Cancel</button>
+        <button class="l2-btn backup-danger" id="btn-backup-confirm" disabled></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Restore Encrypted Backup Overlay ─── -->
+  <div id="restore-overlay" class="import-overlay hidden">
+    <div class="import-panel">
+      <h3>Encrypted backup</h3>
+      <p class="backup-text">Enter the PIN you were using when this backup was made.</p>
+      <input type="password" id="restore-pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Old PIN">
+      <p id="restore-error" class="backup-text" style="color:var(--danger);"></p>
+      <div class="import-actions">
+        <button class="l2-btn l2-btn-ghost" id="btn-restore-cancel">Cancel</button>
+        <button class="l2-btn l2-btn-primary" id="btn-restore-confirm">Unlock</button>
+      </div>
+    </div>
+  </div>
+
   <input type="file" id="import-file" accept=".json">
+  <input type="file" id="backup-file" accept=".json">
 
   <script src="../lib/otpauth.js"></script>
   <script src="../lib/qrcode-generator.js"></script>

@@ -676,6 +676,24 @@ body {
   flex: 1;
 }
 
+/* ─── Backup & restore panels ─────────────────────── */
+.backup-text { font-size: 12px; color: var(--text-2); margin-bottom: 10px; }
+.backup-warning { color: var(--warn); }
+.backup-step { width: 100%; margin-bottom: 8px; }
+.backup-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+.backup-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+#restore-pin {
+  width: 100%;
+  height: 32px;
+  margin-bottom: 10px;
+  padding: 0 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+  color: var(--text-1);
+  font-size: 13px;
+}
+
 /* ─── Scrollable area ─────────────────────────────── */
 .scroll-y { overflow-y: auto; }
 .scroll-y::-webkit-scrollbar { width: 6px; }
@@ -684,4 +702,4 @@ body {
 .scroll-y::-webkit-scrollbar-thumb:hover { background: var(--border-3); }
 
 /* ─── Hidden file input ───────────────────────────── */
-#import-file { display: none; }
+#import-file, #backup-file { display: none; }

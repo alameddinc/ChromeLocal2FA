@@ -14,6 +14,8 @@ const MIN_PIN_LENGTH = 4;
 
 let updateInterval = null;
 let pendingImportData = null;
+let pendingRestore = null; // encrypted backup waiting for its old PIN
+let backupFlow = null;     // bulk delete waiting for a checked backup
 let searchQuery = "";
 
 // PIN state
@@ -245,6 +247,13 @@ async function setLockoutUntil(ts) {
   await chrome.storage.local.set({ [LOCKOUT_KEY]: ts });
 }
 
+// One lock for the popup and the service worker, so an account can't be queued
+// between the last check and the delete. Not reentrant: never nest calls.
+// Keep the name in sync with service-worker.js.
+function withStorageLock(fn) {
+  return navigator.locks.request("local2fa-storage", fn);
+}
+
 // Load + decrypt accounts using in-memory key
 async function loadAccounts() {
   if (accountsCache !== null) return accountsCache;
@@ -265,8 +274,22 @@ async function loadAccounts() {
   return accountsCache;
 }
 
+// Re-read the stored list: another window may have changed it since it was cached.
+// Call inside withStorageLock.
+async function refreshAccounts() {
+  const r = await chrome.storage.local.get([PIN_HASH_KEY, ENCRYPTED_KEY]);
+  if (!aesKey || !r[PIN_HASH_KEY]) throw new Error("Accounts are not loaded");
+  accountsCache = null;
+  return loadAccounts();
+}
+
+function saveAccounts(accounts) {
+  return withStorageLock(() => writeAccounts(accounts));
+}
+
 // Encrypt + save accounts. Refuses to write unless the stored list was read first.
-async function saveAccounts(accounts) {
+// Call inside withStorageLock.
+async function writeAccounts(accounts) {
   if (!aesKey || accountsCache === null) throw new Error("Accounts are not loaded");
   const enc = await encryptData(aesKey, accounts);
   await chrome.storage.local.set({ [ENCRYPTED_KEY]: enc });
@@ -280,21 +303,24 @@ function isSameAccount(a, b) {
   return a.issuer === b.issuer && a.label === b.label && norm(a.secret) === norm(b.secret);
 }
 
+async function readPending(stored, pinHash) {
+  if (!stored) return [];
+  // A plain array is what an interrupted PIN change left behind in v1.0.0
+  if (Array.isArray(stored)) return stored;
+  const pending = await decryptData(await derivePendingKey(pinHash), stored.iv, stored.ciphertext);
+  if (!Array.isArray(pending)) throw new Error("Pending accounts are not readable");
+  return pending;
+}
+
 // Merge pending accounts from service worker (encrypted with pending key).
 // Throws if the queue can't be read; the queue is then left in place.
+// Call inside withStorageLock.
 async function mergePendingAccounts() {
   const r = await chrome.storage.local.get([PENDING_KEY, PIN_HASH_KEY]);
   const stored = r[PENDING_KEY];
   if (!stored) return 0;
 
-  let pending = stored;
-  // A plain array is what an interrupted PIN change left behind in v1.0.0
-  if (!Array.isArray(stored)) {
-    const pendingKey = await derivePendingKey(r[PIN_HASH_KEY]);
-    pending = await decryptData(pendingKey, stored.iv, stored.ciphertext);
-    if (!Array.isArray(pending)) throw new Error("Pending accounts are not readable");
-  }
-
+  const pending = await readPending(stored, r[PIN_HASH_KEY]);
   const accounts = [...await loadAccounts()];
   let added = 0;
   for (const acc of pending) {
@@ -304,7 +330,7 @@ async function mergePendingAccounts() {
     }
   }
   if (added > 0) {
-    await saveAccounts(accounts);
+    await writeAccounts(accounts);
   }
   await chrome.storage.local.remove(PENDING_KEY);
   return added;
@@ -313,7 +339,7 @@ async function mergePendingAccounts() {
 // Merge after unlock/setup and tell the user the outcome
 async function mergePendingAndNotify() {
   try {
-    const added = await mergePendingAccounts();
+    const added = await withStorageLock(mergePendingAccounts);
     if (added > 0) showToast(`${added} new account(s) added`);
   } catch (err) {
     console.error("Local2FA: pending merge failed:", err);
@@ -487,19 +513,21 @@ async function savePin(pin) {
   const newKey = await deriveAESKey(pin, encSalt);
 
   let accounts = [];
-  if (changingPin) {
-    // The pending queue is tied to the old PIN hash: merge it while it is readable
-    await mergePendingAccounts();
-    if (accountsCache === null) throw new Error("Accounts are not loaded");
-    accounts = accountsCache;
-  }
+  await withStorageLock(async () => {
+    if (changingPin) {
+      // The pending queue is tied to the old PIN hash: merge it while it is readable
+      await mergePendingAccounts();
+      if (accountsCache === null) throw new Error("Accounts are not loaded");
+      accounts = accountsCache;
+    }
 
-  const enc = await encryptData(newKey, accounts);
-  await chrome.storage.local.set({
-    [PIN_HASH_KEY]: hash,
-    [PIN_HASH_SALT_KEY]: pinHashSalt,
-    [SALT_KEY]: encSalt,
-    [ENCRYPTED_KEY]: enc,
+    const enc = await encryptData(newKey, accounts);
+    await chrome.storage.local.set({
+      [PIN_HASH_KEY]: hash,
+      [PIN_HASH_SALT_KEY]: pinHashSalt,
+      [SALT_KEY]: encSalt,
+      [ENCRYPTED_KEY]: enc,
+    });
   });
   aesKey = newKey;
   accountsCache = accounts;
@@ -981,6 +1009,7 @@ function bindAllEvents() {
     if (editOverlay) return;
     const importOverlay = document.getElementById("import-overlay");
     if (importOverlay && !importOverlay.classList.contains("hidden")) return;
+    if (backupFlow) return;
     // Skip if search focused
     if (document.activeElement && document.activeElement.id === "search-input") return;
 
@@ -1000,15 +1029,18 @@ function bindAllEvents() {
   });
 
   // Forgot PIN
-  document.getElementById("btn-forgot").addEventListener("click", () => {
-    if (confirm("This will erase ALL saved accounts and PIN. This cannot be undone. Continue?")) {
-      chrome.storage.local.clear();
-      accountsCache = null;
-      aesKey = null;
-      currentPin = "";
-      startPinSetup();
-    }
-  });
+  document.getElementById("btn-forgot").addEventListener("click", startForgotPin);
+
+  // Backup required before a bulk delete
+  document.getElementById("btn-backup-save").addEventListener("click", handleBackupSave);
+  document.getElementById("btn-backup-check").addEventListener("click", () => document.getElementById("backup-file").click());
+  document.getElementById("backup-file").addEventListener("change", handleBackupFileSelect);
+  document.getElementById("btn-backup-cancel").addEventListener("click", closeBackupFlow);
+  document.getElementById("btn-backup-confirm").addEventListener("click", handleBackupConfirm);
+
+  // Restore an encrypted backup
+  document.getElementById("btn-restore-confirm").addEventListener("click", handleRestoreConfirm);
+  document.getElementById("btn-restore-cancel").addEventListener("click", closeRestore);
 
   // Add account manually
   document.getElementById("btn-add").addEventListener("click", () => showAddModal());
@@ -1114,59 +1146,257 @@ function showSettingsStatus(msg) {
   setTimeout(() => { el.style.display = "none"; }, 3000);
 }
 
-async function handleExport() {
-  const accounts = accountsCache || [];
-  const data = JSON.stringify({ accounts, version: 1 }, null, 2);
-  const blob = new Blob([data], { type: "application/json" });
+function downloadJson(data, name) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `local2fa-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `${name}-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
-  showSettingsStatus("Exported successfully");
 }
 
-function handleImportFileSelect(e) {
+function accountsBackup() {
+  return { accounts: accountsCache || [], version: 1 };
+}
+
+async function handleExport() {
+  downloadJson(accountsBackup(), "local2fa-backup");
+  showSettingsStatus("Exported. File is not encrypted, keep it safe");
+}
+
+async function handleImportFileSelect(e) {
   const file = e.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    try {
-      const data = JSON.parse(ev.target.result);
-      if (!data.accounts || !Array.isArray(data.accounts)) {
-        showSettingsStatus("Invalid file format");
-        return;
-      }
-      pendingImportData = data;
-      document.getElementById("import-count").textContent = `Found ${data.accounts.length} accounts`;
-      document.getElementById("import-overlay").classList.remove("hidden");
-    } catch {
-      showSettingsStatus("Failed to parse JSON");
-    }
-  };
-  reader.readAsText(file);
   e.target.value = "";
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    showSettingsStatus("Failed to parse JSON");
+    return;
+  }
+  if (data?.type === ENCRYPTED_BACKUP_TYPE && data.data) {
+    pendingRestore = data.data;
+    document.getElementById("restore-pin").value = "";
+    document.getElementById("restore-error").textContent = "";
+    document.getElementById("restore-overlay").classList.remove("hidden");
+  } else if (Array.isArray(data?.accounts)) {
+    showImportOverlay(data);
+  } else {
+    showSettingsStatus("Invalid file format");
+  }
+}
+
+function showImportOverlay(data, note = "") {
+  pendingImportData = data;
+  document.getElementById("import-count").textContent = `Found ${data.accounts.length} accounts.${note}`;
+  document.getElementById("import-overlay").classList.remove("hidden");
 }
 
 async function handleImportConfirm() {
   if (!pendingImportData) return;
   const mode = document.querySelector('input[name="import-mode"]:checked').value;
+  const imported = pendingImportData.accounts;
   try {
-    let accounts = pendingImportData.accounts;
-    if (mode !== "replace") {
-      accounts = [...(accountsCache || [])];
-      for (const acc of pendingImportData.accounts) {
+    await withStorageLock(async () => {
+      const accounts = [...await refreshAccounts()];
+      if (mode === "replace" && accounts.length > 0) {
+        startReplace(imported);
+        return;
+      }
+      for (const acc of imported) {
         if (!accounts.some(a => isSameAccount(a, acc))) accounts.push(acc);
       }
-    }
-    await saveAccounts(accounts);
-    showSettingsStatus(`Imported. ${accountsCache.length} accounts total`);
+      await finishImport(accounts);
+    });
     document.getElementById("import-overlay").classList.add("hidden");
     pendingImportData = null;
-    lastRenderedHash = "";
   } catch (err) {
     showSettingsStatus("Import failed: " + err.message);
+  }
+}
+
+// Call inside withStorageLock
+async function finishImport(accounts) {
+  await writeAccounts(accounts);
+  lastRenderedHash = "";
+  showSettingsStatus(`Imported. ${accounts.length} accounts total`);
+}
+
+// ─── Backup before bulk delete ──────────────────────
+// A download click does not prove that a file was saved, so the user picks the
+// saved file again and it must match what is about to be deleted.
+
+const ENCRYPTED_BACKUP_TYPE = "local2fa-encrypted-backup";
+const ENCRYPTED_BACKUP_KEYS = [PIN_HASH_KEY, PIN_HASH_SALT_KEY, SALT_KEY, ENCRYPTED_KEY, PENDING_KEY];
+
+// The stored record as is: the PIN is unknown, so nothing can be decrypted here
+async function encryptedBackup() {
+  const stored = await chrome.storage.local.get(ENCRYPTED_BACKUP_KEYS);
+  const data = {};
+  for (const k of ENCRYPTED_BACKUP_KEYS) if (k in stored) data[k] = stored[k];
+  return { type: ENCRYPTED_BACKUP_TYPE, version: 1, data };
+}
+
+function startReplace(imported) {
+  let count = 0;
+  openBackupFlow({
+    // Read on every check, so the count shown is always the count deleted
+    text: () => {
+      if (accountsCache) count = accountsCache.length; // null: the last read failed
+      return {
+        title: `Replace ${count} account(s)?`,
+        desc: `This deletes the ${count} account(s) you have now and imports ${imported.length} from the file. Save a backup first.`,
+        action: `Delete ${count} and import`,
+      };
+    },
+    warning: "The backup is NOT encrypted. Anyone with this file can generate your codes. Keep it somewhere safe.",
+    fileName: "local2fa-backup",
+    snapshot: async () => {
+      await refreshAccounts();
+      return accountsBackup();
+    },
+    run: () => finishImport(imported),
+  });
+}
+
+function startForgotPin() {
+  openBackupFlow({
+    text: () => ({
+      title: "Forgot PIN",
+      desc: "This erases all saved accounts and the PIN. Save an encrypted backup first. If you remember the old PIN later, restore it from Settings \u2192 Import JSON.",
+      action: "Erase everything",
+    }),
+    warning: "Keep this file private. A short PIN can be guessed by someone who has the file.",
+    fileName: "local2fa-encrypted-backup",
+    snapshot: encryptedBackup,
+    run: async () => {
+      await chrome.storage.local.clear();
+      accountsCache = null;
+      aesKey = null;
+      currentPin = "";
+      startPinSetup();
+    },
+  });
+}
+
+function openBackupFlow(flow) {
+  backupFlow = flow;
+  document.getElementById("backup-warning").textContent = flow.warning;
+  setBackupChecked(null, "");
+  document.getElementById("backup-overlay").classList.remove("hidden");
+}
+
+function closeBackupFlow() {
+  backupFlow = null;
+  document.getElementById("backup-overlay").classList.add("hidden");
+}
+
+// checked: JSON of the backup confirmed to be on disk, or null
+function setBackupChecked(checked, msg) {
+  backupFlow.checked = checked;
+  const { title, desc, action } = backupFlow.text();
+  document.getElementById("backup-title").textContent = title;
+  document.getElementById("backup-desc").textContent = desc;
+  document.getElementById("btn-backup-confirm").textContent = action;
+  document.getElementById("btn-backup-confirm").disabled = !checked;
+  const status = document.getElementById("backup-status");
+  status.textContent = msg;
+  status.style.color = checked ? "var(--success)" : "var(--danger)";
+}
+
+async function handleBackupSave() {
+  const flow = backupFlow;
+  if (!flow) return;
+  try {
+    downloadJson(await withStorageLock(flow.snapshot), flow.fileName);
+  } catch (err) {
+    if (flow === backupFlow) setBackupChecked(null, "Backup failed. Nothing was deleted.");
+  }
+}
+
+async function handleBackupFileSelect(e) {
+  const flow = backupFlow;
+  const file = e.target.files[0];
+  if (!flow || !file) return;
+  e.target.value = "";
+  let checked = null;
+  try {
+    const saved = JSON.stringify(JSON.parse(await file.text()));
+    if (saved === JSON.stringify(await withStorageLock(flow.snapshot))) checked = saved;
+  } catch { /* unreadable file: not a backup */ }
+  if (flow !== backupFlow) return; // cancelled meanwhile
+  setBackupChecked(checked, checked
+    ? "Backup checked."
+    : "This file does not match your current accounts. Save the backup again.");
+}
+
+async function handleBackupConfirm() {
+  const flow = backupFlow;
+  if (!flow || !flow.checked || flow.running) return;
+  flow.running = true;
+  try {
+    // Check and delete under one lock: nothing can be saved in between
+    await withStorageLock(async () => {
+      const current = JSON.stringify(await flow.snapshot());
+      if (flow !== backupFlow) return;
+      if (current !== flow.checked) {
+        setBackupChecked(null, "Accounts changed after the backup. Save it again.");
+        return;
+      }
+      await flow.run();
+      closeBackupFlow();
+    });
+  } catch (err) {
+    console.error("Local2FA: bulk delete failed:", err);
+    if (flow === backupFlow) setBackupChecked(null, "Something went wrong. Keep your backup and try again.");
+  } finally {
+    flow.running = false;
+  }
+}
+
+// ─── Restore encrypted backup ───────────────────────
+
+function closeRestore() {
+  pendingRestore = null;
+  document.getElementById("restore-pin").value = "";
+  document.getElementById("restore-overlay").classList.add("hidden");
+}
+
+// Decrypts with the old PIN, then continues as a normal import under the current PIN
+async function handleRestoreConfirm() {
+  const backup = pendingRestore;
+  if (!backup) return;
+  const errorEl = document.getElementById("restore-error");
+  const pin = document.getElementById("restore-pin").value;
+  errorEl.textContent = "";
+  try {
+    if (await hashPinPBKDF2(pin, backup[PIN_HASH_SALT_KEY]) !== backup[PIN_HASH_KEY]) {
+      if (backup === pendingRestore) errorEl.textContent = "Wrong PIN for this backup";
+      return;
+    }
+    const enc = backup[ENCRYPTED_KEY];
+    const accounts = enc
+      ? await decryptData(await deriveAESKey(pin, backup[SALT_KEY]), enc.iv, enc.ciphertext)
+      : [];
+    if (!Array.isArray(accounts)) throw new Error("Accounts are not readable");
+
+    // An unreadable queue must not block the main list, but the user is told
+    let note = "";
+    try {
+      for (const acc of await readPending(backup[PENDING_KEY], backup[PIN_HASH_KEY])) {
+        if (!accounts.some(a => isSameAccount(a, acc))) accounts.push(acc);
+      }
+    } catch {
+      note = " Some newly saved accounts in this backup could not be read. Keep the file.";
+    }
+    if (backup !== pendingRestore) return; // cancelled meanwhile
+    closeRestore();
+    showImportOverlay({ accounts }, note);
+  } catch (err) {
+    console.error("Local2FA: restore failed:", err);
+    if (backup === pendingRestore) errorEl.textContent = "This backup could not be read. Nothing was changed.";
   }
 }
 
