@@ -11,8 +11,8 @@ Eklenti, mobil, sunucu ve test kartları aşağıdaki liste onaylanmadan başlam
 | K2 | Eşitleme yöntemi | Yalnız şifreli veri tutan küçük bir sunucu | [§1](#1-eşitleme-yöntemi) |
 | K3 | Şifreleme | Rastgele 256 bit kasa anahtarı, AES-256-GCM; anahtar sunucuya açık gitmez, PIN'den türetilmez | [§2](#2-güvenlik) |
 | K4 | Eşleşme | QR'ı eklenti gösterir, telefon okutur; 2 dakika geçerli, tek kullanımlık; telefondaki 6 haneli kod eklentiye yazılır | [§3](#3-qr-ile-eşleşme) |
-| K5 | Kurtarma | Eşitleme açılırken bir kez gösterilen kurtarma kodu. Kod ve bütün cihazlar kaybolursa veri **geri gelmez** | [§4](#4-kayıp-telefon-ve-kurtarma) |
-| K6 | Çakışma | Alan bazında son değişiklik geçerli; silmenin görmediği düzenleme hesabı geri getirir; silinen hesap 30 gün çöp kutusunda kalır | [§5](#5-çakışma) |
+| K5 | Kayıp cihaz ve kurtarma | Çıkarılan cihaz yeni veri alamaz, ama üstündeki hesaplar **uzaktan silinmez**; silmeyi yalnız o cihazın başındaki kişi onaylar. Eşitleme açılırken bir kez gösterilen kurtarma kodu. Kod ve bütün cihazlar kaybolursa veri **geri gelmez** | [§4](#4-kayıp-telefon-ve-kurtarma) |
+| K6 | Çakışma | Alan bazında son değişiklik geçerli; silmenin görmediği düzenleme hesabı geri getirir; silinen hesap 30 gün çöp kutusunda kalır; kalıcı silinen anahtar eski kopyadan geri gelmez | [§5](#5-çakışma) |
 | K7 | Mobil teknoloji | React Native + Expo | [§6](#6-mobil-teknoloji) |
 | K8 | Mevcut kullanıcılar | Veri yalnız eşitleme açılınca taşınır; eski kayıt doğrulama bitene kadar silinmez | [§7](#7-mevcut-kullanıcıların-geçişi) |
 
@@ -249,13 +249,16 @@ Sahte QR'a karşı: eşleşme yalnız uygulamadaki "Cihaz ekle" ekranından baş
 2. Cihaz son kasayı indirip birleştirir, yeni `VK` üretir, `epoch`'u artırır, kasayı yeniden şifreler.
 3. Yeni `VK`'yi **kalan** cihazlara ve kurtarma anahtarına sarar.
 4. İmzalı `remove` satırı, sargılar ve yeni paket tek koşullu yazmayla gider; yarım durum oluşmaz. Eski paket sunucudan silinir.
-5. Sunucu çıkarılan cihazın isteklerini reddeder ve ona imzalı `remove` satırını verir. Uygulama imzayı doğrularsa eşitlemeyi kapatır; "Kayıp/çalındı" seçildiyse yerel kasayı da siler. İmzasız ret **hiçbir zaman** veri sildirmez; yoksa bozuk bir sunucu herkesin verisini sildirebilirdi.
+5. Sunucu çıkarılan cihazın isteklerini reddeder ve ona imzalı `remove` satırını verir. Uygulama imzayı doğrularsa eşitlemeyi kapatır, yerel kasa durur. İmzasız ret yalnız uyarı gösterir.
+6. "Kayıp/çalındı" seçildiyse çıkarılan cihaz ayrıca hemen kilitlenir. Biyometri, cihaz parolası ya da PIN ile açılınca sorar: "Bu cihaz kayıp diye çıkarıldı. Hesaplar **bu cihazdan** silinsin mi?" Seçenekler "Sakla" (varsayılan) ve "Sil"; "Sil" ikinci bir kimlik doğrulaması ister.
+
+**Kural: uzaktan gelen hiçbir mesaj, imzalı olsa da, yerel kasayı sildiremez.** Uzaktan otomatik silme elendi: kilidi açık çalınan tek telefon bütün cihazları sildirebilirdi. Zaten çevrimdışı tutulan telefonda da işe yaramazdı. Bedeli: kayıp telefondaki veri kendiliğinden silinmez; onu cihaz kilidi ve aşağıdaki yenileme listesi karşılar.
 
 > **Çıkarmak, inmiş anahtarları geri almaz.** Telefon çevrimdışı tutulur ya da verisi kopyalanmışsa üstündeki 2FA anahtarları orada kalır ve geçerli kod üretir. TOTP anahtarı ancak **ilgili serviste 2FA yeniden kurulunca** geçersiz olur.
 
 "Kayıp/çalındı" akışı bu yüzden o cihazdaki hesapları yapılacaklar listesi olarak gösterir: "GitHub: 2FA'yı sitede yenile → yeni QR'ı ekle → tamam". Liste, hesaplar yenilenene kadar açık kalır.
 
-Kilidi açık çalınan telefon da öbür cihazları çıkarabilir. Onlar yerel veriyi kaybetmez; kullanıcı yeni kasa açar ve aynı yenileme listesini izler.
+Kilidi açık çalınan telefon da öbür cihazları çıkarabilir. Yukarıdaki kural gereği onlar en çok kilitlenir, yerel veriyi kaybetmez; kullanıcı kilidi açıp "Sakla" der, yeni kasa açar ve aynı yenileme listesini izler.
 
 ### 4.2 Kurtarma yolu
 
@@ -297,7 +300,9 @@ Koddan HKDF ile üç değer türer: bulucu kimlik, bir X25519 ve bir Ed25519 öz
 | İki cihazda farklı alan değişti | İkisi de korunur |
 | İki cihazda aynı alan değişti | Büyük damga kazanır |
 | Silme ile düzenleme çakıştı | Silme, gördüğü son damgayı `seen` alanına yazar. Hesapta `seen`'den büyük damga varsa **hesap yaşar** |
-| Silme geçerli | 30 gün "Son silinenler"de; geri alınabilir. Sonra ya da "Kalıcı sil" ile `otp` silinir, kısa silme kaydı kalır |
+| Silme geçerli | 30 gün "Son silinenler"de; geri alınabilir. Sonra ya da "Kalıcı sil" ile `otp` silinir, `purge` damgası taşıyan kısa silme kaydı kalır |
+| Kalıcı silme, eski kopyası olan cihazla karşılaştı | Anahtar geri **gelmez**; o cihazdaki `otp` de silinir |
+| Kalıcı silme, onu görmeden sonradan düzenleyen ya da geri alan cihazla karşılaştı | Hesap yaşar, **anahtar korunur** ve o cihazdan öbürlerine döner. Yeniden silinirse 30 gün baştan başlar |
 | Aynı anahtar, aynı ad iki kez eklendi | İki kayıt da **saklanır, tek satır gösterilir**. Düzenleme ve silme ikisine birden uygulanır |
 | Aynı anahtar, farklı ad | İki satır; "aynı hesap olabilir" ipucu |
 | Aynı ad, farklı anahtar | İki satır, eklenme tarihiyle. Hiçbiri atılmaz |
@@ -308,14 +313,17 @@ Birleştirme, iki kasadaki kayıtların kimliğe göre birleşimidir:
 
 ```
 issuer, label : büyük damgalı olan
-otp           : boş olmayan
 restored      : büyük olan            (geri alma damgası)
-purge         : biri doğruysa doğru
+purge         : büyük olan            (boş, her damgadan küçüktür)
 del           : {ts: büyük olan, seen: büyük olan}
-yaşıyor       = del yok  ya da  max(issuer.ts, label.ts, restored) > del.seen
+son           = max(issuer.ts, label.ts, restored)      (birleşmiş değerlerle)
+yaşıyor       = del yok  ya da  son > del.seen
+otp           : purge >= son ise boş, değilse iki taraftan boş olmayan
 ```
 
-Bu kurallar üç cihazlı 20.000 rastgele senaryoda denendi; birleştirme sırası sonucu hiç değiştirmedi. Kopyayı otomatik **silen** ilk kural aynı denemede 275 senaryoda sıraya bağlı sonuç verdi. Gösterimde gruplama bu yüzden seçildi.
+"Kalıcı sil" yalnız silinmiş hesapta yapılır: `purge`, o anki `son` değerini alır ve `otp` boşaltılır. `otp`'si boş kayıt düzenlenemez, geri alınamaz. Bu yüzden `son` damgası `purge`'ü aşan kaydı getiren cihazda anahtar hep vardır; yaşayan hesap anahtarsız kalmaz.
+
+Bu formül üç cihazlı 20.000 rastgele senaryoda (düzenleme, silme, geri alma, kalıcı silme) denendi: birleştirme sırası sonucu değiştirmedi, kalıcı silinen anahtar geri gelmedi, yaşayan hiçbir hesap anahtarsız kalmadı. Kopyayı otomatik **silen** ilk kural aynı denemede 275 senaryoda sıraya bağlı sonuç verdi. Gösterimde gruplama bu yüzden seçildi.
 
 ---
 
@@ -353,7 +361,7 @@ Mobil notları: anahtar ekranlarında [ekran görüntüsü engeli](https://docs.
 5. Geri okunur, çözülür; kayıt sayısı ve her anahtar eskisiyle karşılaştırılır. Uymazsa `local2fa_vault2` silinir, eski düzen sürer.
 6. Uyuyorsa `local2fa_schema: 2` yazılır; eklenti artık yeni kaydı okur. Yarıda kesilen geçiş, bu işaret olmadığından baştan başlar.
 7. Kurtarma kodu gösterilir, kasa sunucuda oluşturulur, telefon eşleşir.
-8. Eski kayıt salt okunur yedek kalır; ilk başarılı eşitlemeden 30 gün sonra ya da PIN değişince silinir.
+8. Eski kayıt salt okunur yedek kalır; ilk başarılı eşitlemeden 30 gün sonra, PIN değişince ya da bu cihaza bir kalıcı silme ulaşınca silinir; yoksa kalıcı silinen anahtar yedekte kalırdı.
 
 İki bilgisayarında da hesap olan kullanıcı ikisini aynı telefonla eşler; ortak hesaplar §5 gereği tek satır görünür. Eşitleme kapatılınca hesaplar cihazda kalır; son cihaz kapatırsa sunucudaki kasayı silmek önerilir. JSON yedeği (`version: 1`) iki biçimde de çalışmayı sürdürür.
 
@@ -375,7 +383,7 @@ Mobil notları: anahtar ekranlarında [ekran görüntüsü engeli](https://docs.
       "label": ["ornek@example.com", "<damga>"],
       "restored": "<damga>",
       "createdAt": 1798750000000,
-      "purge": false,
+      "purge": null,
       "del": null
     }
   },
@@ -383,7 +391,7 @@ Mobil notları: anahtar ekranlarında [ekran görüntüsü engeli](https://docs.
 }
 ```
 
-`del` doluyken `{ "ts": "<damga>", "seen": "<damga>" }`. Yeni hesapta bütün damgalar aynıdır. `deviceNames` içinde büyük damga kazanır. Tanınmayan alanlar **korunur**; istemci bilmediği `v` için yazmaz, "uygulamayı güncelle" der.
+`del` doluyken `{ "ts": "<damga>", "seen": "<damga>" }`. `purge` boşken `null`, kalıcı silmede damgadır; o zaman `otp` `null` olur. Yeni hesapta bütün damgalar aynıdır. `deviceNames` içinde büyük damga kazanır. Tanınmayan alanlar **korunur**; istemci bilmediği `v` için yazmaz, "uygulamayı güncelle" der.
 
 Sunucudaki kasa:
 
@@ -400,8 +408,9 @@ Sunucudaki kasa:
 
 - **Paket AAD'si:** `l2fa-vault-v1|vaultId|epoch|rev`; `rev` yazılacak yeni sürümdür.
 - **Sarma:** tek kullanımlık X25519 çifti `x`; `K = HKDF(X25519(x, cihaz.encPub), salt=x.pub ‖ cihaz.encPub, info="l2fa-wrap-v1|vaultId|epoch|deviceId", 32)`; `VK`, AES-256-GCM ile şifrelenir, AAD `info` ile aynıdır.
-- **Günlük gövdesi:** `{n, prev, type, device, epoch, vkCommit, wipe, by, at}`.
+- **Günlük gövdesi:** `{n, prev, type, device, epoch, vkCommit, lost, by, at}`.
   - `type`: `create`, `add`, `remove`.
+  - `lost`: yalnız `remove`'da; "Kayıp/çalındı" seçildiyse doğru. Cihazı kilitler ve sordurur, **silme emri değildir** (§4.1).
   - `prev`: önceki gövdenin SHA-256'sı.
   - `device`: `{id, encPub, sigPub}`.
   - `vkCommit`: `HKDF(VK, info="l2fa-commit-vk|epoch", 32)`.
@@ -474,10 +483,10 @@ Gerçek hesap kullanılmaz; yalnız örnek anahtarlar.
 | 7 | İki cihaz çevrimdışıyken ayrı hesap ekler | İkisi de korunur |
 | 8 | Biri `issuer`, öbürü `label` değiştirir; sonra ikisi aynı alanı | İlkinde ikisi de korunur, ikincisinde büyük damga |
 | 9 | Biri siler, öbürü çevrimdışı daha sonra düzenler | Hesap yaşar |
-| 10 | Silinen hesap geri alınır; başka biri kalıcı silinir | İlki her yerde döner; ikincisinin `otp`'si hiçbir cihazda kalmaz |
+| 10 | Silinen hesap geri alınır; başka biri kalıcı silinir | İlki her yerde döner; ikincisinin `otp`'si eşitlenen hiçbir cihazda kalmaz |
 | 11 | Aynı QR iki cihazda eklenir, sonra silinir | Tek satır görünür; silince geri gelmez |
 | 12 | Aynı ad, farklı anahtar | İki satır |
-| 13 | Telefon "kayıp" diye çıkarılır, sonra çevrimiçi olur | İsteği reddedilir, yerel kasa silinir, yenileme listesi görünür |
+| 13 | Telefon "kayıp" diye çıkarılır, sonra çevrimiçi olur | İsteği reddedilir, telefon kilitlenir; kilit açılınca "Sakla / Sil" sorar, "Sil" onaylanmadan kasa durur. Çıkaran cihazda yenileme listesi görünür |
 | 14 | Çıkarılan cihazın eski `VK`'si ile yeni paket | Çözülemez |
 | 15 | Sunucu imzasız ret döndürür | Hiçbir cihaz veri silmez |
 | 16 | Kod ile kurtarma; eski kodla ikinci deneme | Kasa gelir, eski cihazlar çıkar; eski kod çalışmaz |
@@ -491,6 +500,9 @@ Gerçek hesap kullanılmaz; yalnız örnek anahtarlar.
 | 24 | Telefonda biyometri değişir | Boş kasa değil, yeniden eşleşme ekranı |
 | 25 | Cihaz saati 10 dakika ileri | Uyarı çıkar, eşitleme çalışır, kayıp yok |
 | 26 | Ortak test vektörleri Chrome, iOS ve Android'de | Aynı sonuç |
+| 27 | Kilidi açık çalınan telefon, öbür bütün cihazları "Kayıp/çalındı" diye çıkarır | Hepsi kilitlenir, **hiçbirinde hesap silinmez**; kilit açılıp "Sakla" denince kodlar üretilir, yeni kasa açılabilir |
+| 28 | Hesap kalıcı silinir; sonra eski kopyası olan çevrimdışı cihaz bağlanır | Anahtar geri gelmez, o cihazdan da silinir |
+| 29 | Hesap kalıcı silinir; bunu görmeyen cihaz daha sonra düzenlemiştir | Hesap anahtarıyla her cihazda yaşar; yeniden silinince 30 gün çöp kutusunda kalır |
 
 ---
 
