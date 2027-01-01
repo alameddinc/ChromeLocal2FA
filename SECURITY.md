@@ -37,6 +37,7 @@ We will acknowledge receipt within 48 hours and provide a fix timeline.
 | PIN brute-force | PBKDF2 600K iterations (~0.5s per attempt); 4-digit PIN = ~83 minutes, 6-digit = ~139 hours |
 | Clipboard snooping | Codes auto-clear from UI; clipboard write is user-initiated |
 | Extension compromise | Open-source code, no external dependencies loaded at runtime |
+| Stolen backup file | Export JSON is not encrypted. The Forgot PIN backup is protected only by the 4-6 digit PIN, and accounts still in its pending queue are readable without it. Keep both private |
 | Service worker access | Pending accounts encrypted; service worker cannot decrypt without PIN |
 
 ## Supported Versions

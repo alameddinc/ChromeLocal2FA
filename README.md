@@ -72,6 +72,8 @@ A Chrome extension that saves 2FA QR codes directly from web pages and generates
 2. **Export JSON** downloads all accounts (decrypted)
 3. **Import JSON** restores from a backup file (merge or replace)
 
+**Replace all** and **Forgot PIN** delete accounts, so both stay locked until you save a backup and select the saved file to check it. The Forgot PIN backup is encrypted: restore it with **Import JSON** and your old PIN.
+
 ## Security
 
 | Layer | Detail |

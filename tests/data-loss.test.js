@@ -28,7 +28,7 @@ function fakeElement() {
       toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)),
     },
     addEventListener(type, fn) { this.listeners[type] = fn; },
-    appendChild() {}, remove() {}, querySelector: () => null, querySelectorAll: () => [],
+    appendChild() {}, remove() {}, click() {}, querySelector: () => null, querySelectorAll: () => [],
   };
 }
 
@@ -46,10 +46,14 @@ function load(files, disk, writes = []) {
       Object.assign(disk, JSON.parse(JSON.stringify(obj)));
     },
     async remove(keys) { for (const k of [].concat(keys)) delete disk[k]; },
+    async clear() { for (const k of Object.keys(disk)) delete disk[k]; },
   };
+  const importMode = { value: "merge" };
+  const downloads = []; // contents of every file offered to the user
   const event = { addListener() {} };
   const ctx = vm.createContext({
     crypto, TextEncoder, TextDecoder, URL, URLSearchParams, btoa, atob,
+    Blob: class extends Blob { constructor(parts, o) { super(parts, o); downloads.push(parts.join("")); } },
     console: { log() {}, error() {} },
     setInterval: () => 0, clearInterval() {}, setTimeout: () => 0, confirm: () => true,
     chrome: {
@@ -63,12 +67,12 @@ function load(files, disk, writes = []) {
       createElement: fakeElement,
       addEventListener() {},
       querySelectorAll: () => [],
-      querySelector: () => ({ value: "merge" }),
+      querySelector: () => importMode,
     },
   });
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   const run = code => vm.runInContext(code, ctx);
-  return { run, el: id => (elements[id] ??= fakeElement()), writes };
+  return { run, el: id => (elements[id] ??= fakeElement()), writes, downloads, importMode };
 }
 
 function openPopup(disk, writes) {
@@ -88,6 +92,9 @@ function openPopup(disk, writes) {
     p.run(`pinBuffer = "${pin}"`);
     await p.run("submitPinUnlock()");
   };
+  p.click = id => p.el(id).listeners.click();
+  p.pick = (id, text) => p.el(id).listeners.change({ target: { files: [{ text: async () => text }] } });
+  p.shown = id => !p.el(id).classList.contains("hidden");
   return p;
 }
 
@@ -202,4 +209,111 @@ test("same name with a different secret is kept: queue, import and manual add", 
   const reopened = openPopup(disk);
   await reopened.unlock("1234");
   assert.equal(reopened.secrets(), [A.secret, B.secret, C.secret, D, E].join());
+});
+
+// ─── Backup before bulk delete ───────────────────────
+
+const backupJson = accounts => JSON.stringify({ accounts, version: 1 });
+
+async function askReplace(popup, accounts) {
+  await popup.pick("import-file", backupJson(accounts));
+  popup.importMode.value = "replace";
+  await popup.click("btn-import-confirm");
+}
+
+test("replace shows the count and changes nothing without a checked backup", async () => {
+  const { disk, popup } = await diskWith([A, B]);
+  const before = JSON.stringify(disk);
+  await askReplace(popup, [C]);
+  assert.match(popup.el("backup-title").textContent, /2 account/);
+  assert.match(popup.el("backup-desc").textContent, /deletes the 2 account/);
+  assert.match(popup.el("backup-warning").textContent, /NOT encrypted.*safe/);
+
+  await popup.click("btn-backup-confirm"); // no backup at all
+  await popup.click("btn-backup-save");
+  await popup.click("btn-backup-confirm"); // download offered, never checked
+  for (const wrong of ["not json", "null", backupJson([A])]) {
+    await popup.pick("backup-file", wrong);
+    assert.equal(popup.el("btn-backup-confirm").disabled, true);
+    await popup.click("btn-backup-confirm");
+  }
+  assert.equal(JSON.stringify(disk), before);
+
+  await popup.pick("backup-file", popup.downloads[0]);
+  popup.click("btn-backup-cancel"); // given up at the last step
+  await popup.click("btn-backup-confirm");
+  assert.equal(JSON.stringify(disk), before);
+  assert.equal(popup.secrets(), [A.secret, B.secret].join());
+});
+
+test("replace runs after the backup is checked, and the backup restores the old list", async () => {
+  const { disk, popup } = await diskWith([A, B]);
+  await askReplace(popup, [C]);
+  await popup.click("btn-backup-save");
+  await popup.pick("backup-file", popup.downloads[0]);
+  await popup.click("btn-backup-confirm");
+
+  const reopened = openPopup(disk);
+  await reopened.unlock("1234");
+  assert.equal(reopened.secrets(), C.secret);
+  await reopened.pick("import-file", popup.downloads[0]);
+  await reopened.click("btn-import-confirm");
+  assert.equal(reopened.secrets(), [C.secret, A.secret, B.secret].join());
+});
+
+test("forgot PIN changes nothing without a checked, up to date backup", async () => {
+  const { disk } = await diskWith([A]);
+  const before = JSON.stringify(disk);
+  const p = openPopup(disk);
+  await p.click("btn-forgot");
+  await p.click("btn-backup-confirm");
+  await p.click("btn-backup-save");
+  await p.click("btn-backup-confirm");
+  await p.pick("backup-file", backupJson([A]));
+  await p.click("btn-backup-confirm");
+  await p.pick("backup-file", p.downloads[0]);
+  p.click("btn-backup-cancel");
+  await p.click("btn-backup-confirm");
+  assert.equal(JSON.stringify(disk), before);
+
+  // An account saved after the check is not in the backup: refuse to erase
+  await p.click("btn-forgot");
+  await p.pick("backup-file", p.downloads[0]);
+  await rightClickSave(disk, C);
+  const withQueue = JSON.stringify(disk);
+  await p.click("btn-backup-confirm");
+  assert.match(p.el("backup-status").textContent, /changed/);
+  assert.equal(JSON.stringify(disk), withQueue);
+});
+
+test("forgot PIN backup holds no plaintext and restores with the old PIN", async () => {
+  const { disk } = await diskWith([A]);
+  await rightClickSave(disk, C);
+  const p = openPopup(disk);
+  await p.click("btn-forgot");
+  await p.click("btn-backup-save");
+  const [backup] = p.downloads;
+  for (const s of [A.secret, C.secret]) assert.ok(!backup.includes(s));
+  await p.pick("backup-file", backup);
+  await p.click("btn-backup-confirm");
+  assert.deepEqual(disk, {});
+  assert.ok(p.visible("pinSetup"));
+
+  await p.enterNewPin("5678");
+  await p.run(`saveAccounts(${JSON.stringify([B])})`);
+  const before = JSON.stringify(disk);
+  await p.pick("import-file", backup);
+  p.el("restore-pin").value = "9999";
+  await p.click("btn-restore-confirm");
+  assert.match(p.el("restore-error").textContent, /Wrong PIN/);
+  assert.equal(JSON.stringify(disk), before);
+
+  p.el("restore-pin").value = "1234";
+  await p.click("btn-restore-confirm");
+  assert.ok(p.shown("import-overlay"));
+  await p.click("btn-import-confirm");
+
+  const reopened = openPopup(disk);
+  await reopened.unlock("5678"); // the new PIN stays
+  assert.equal(reopened.secrets(), [B.secret, A.secret, C.secret].join());
 });
