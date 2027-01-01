@@ -25,8 +25,14 @@ Build ve paket kurulumu yok, `package.json` yok.
 Bu adımlar agent sandbox'ında **denenmedi**: Chrome orada açılmıyor.
 
 # Testler
-Otomatik test, linter ve CI **yok**. Aşağıdakiler yalnız hızlı kontroldür, test yerine geçmez.
-Komutları repo kökünde çalıştır.
+Linter ve CI **yok**. Komutları repo kökünde çalıştır.
+
+Veri kaybı testleri (sahte DOM ve depo; gerçek Chrome yerine geçmez):
+```bash
+node --test tests/data-loss.test.js
+```
+
+Aşağıdakiler yalnız hızlı kontroldür, test yerine geçmez.
 
 Söz dizimi:
 ```bash
@@ -71,13 +77,13 @@ Kart açıkça istemedikçe:
 - Gerçek 2FA anahtarı, `local2fa-backup-*.json` ve `*.pem` repoya konmaz. Yedek dosyası **şifresizdir** ve gitignore'da yoktur.
 
 # Bilinen tuzaklar
-- **PIN değiştirmek hesapları siler.** Ayarlardaki PIN değiştirme, hesapları kuyruğa düz metin dizi olarak yazar; `mergePendingAccounts` şifreli veri bekler, çözemez ve kuyruğu siler. Node'da sahte hesapla doğrulandı. Düzeltilene dek gerçek veriyle deneme.
-- `loadAccounts` şifreyi çözemezse hata vermez, boş liste döner; sonraki kayıt eski kasanın üstüne yazar.
+- PIN değişimi hesapları bellekte yeniden şifreler ve diske tek seferde yazar (`savePin`). KAN-27'den önceki sürüm hesapları siliyordu; bu sırayı bozma, gerçek veriyle deneme.
+- `loadAccounts` ve `mergePendingAccounts` okuyamazsa hata fırlatır. Hatayı yutup boş liste dönme; sonraki kayıt kasanın üstüne yazar.
 - Bekleme kuyruğunun anahtarı, yanında duran PIN hash'inden türetilir. Depoyu okuyan biri PIN'siz açabilir; `SECURITY.md` tersini söyler.
 - `derivePendingKey` hem `service-worker.js` hem `popup.js` içinde vardır; ikisi aynı kalmalı.
 - `utils/` içini düzeltmek eklentiyi değiştirmez; asıl kod `popup/popup.js`.
-- `sendNotification` bildirim göstermez: başarıda da hatada da 3 saniyelik "!" rozeti çıkar, ayrıntı service worker konsolundadır.
-- Aynı issuer ve label ile gelen ikinci hesap, popup'ta sessizce atlanır.
+- `sendNotification` bildirim göstermez: başarıda "!", hatada kırmızı "ERR" rozeti 3 saniye görünür, ayrıntı service worker konsolundadır.
+- Aynı hesap denetimi issuer, label ve anahtara bakar. `isSameAccount` hem `popup/popup.js` hem `service-worker.js` içinde vardır; ikisi aynı kalmalı.
 - Sayaç ve halka hep 30 saniyeye göre çizilir; 60 saniyelik hesapta süre yanlış görünür.
 - Issuer ikonları Google'ın favicon servisinden gelir; yani popup açıkken dışarı istek gider.
 - README'deki klon adresi (`local2fa`) bu reponun adresinden (`alameddinc/ChromeLocal2FA`) farklı.
