@@ -247,6 +247,13 @@ async function setLockoutUntil(ts) {
   await chrome.storage.local.set({ [LOCKOUT_KEY]: ts });
 }
 
+// One lock for the popup and the service worker, so an account can't be queued
+// between the last check and the delete. Not reentrant: never nest calls.
+// Keep the name in sync with service-worker.js.
+function withStorageLock(fn) {
+  return navigator.locks.request("local2fa-storage", fn);
+}
+
 // Load + decrypt accounts using in-memory key
 async function loadAccounts() {
   if (accountsCache !== null) return accountsCache;
@@ -267,8 +274,22 @@ async function loadAccounts() {
   return accountsCache;
 }
 
+// Re-read the stored list: another window may have changed it since it was cached.
+// Call inside withStorageLock.
+async function refreshAccounts() {
+  const r = await chrome.storage.local.get([PIN_HASH_KEY, ENCRYPTED_KEY]);
+  if (!aesKey || !r[PIN_HASH_KEY]) throw new Error("Accounts are not loaded");
+  accountsCache = null;
+  return loadAccounts();
+}
+
+function saveAccounts(accounts) {
+  return withStorageLock(() => writeAccounts(accounts));
+}
+
 // Encrypt + save accounts. Refuses to write unless the stored list was read first.
-async function saveAccounts(accounts) {
+// Call inside withStorageLock.
+async function writeAccounts(accounts) {
   if (!aesKey || accountsCache === null) throw new Error("Accounts are not loaded");
   const enc = await encryptData(aesKey, accounts);
   await chrome.storage.local.set({ [ENCRYPTED_KEY]: enc });
@@ -293,6 +314,7 @@ async function readPending(stored, pinHash) {
 
 // Merge pending accounts from service worker (encrypted with pending key).
 // Throws if the queue can't be read; the queue is then left in place.
+// Call inside withStorageLock.
 async function mergePendingAccounts() {
   const r = await chrome.storage.local.get([PENDING_KEY, PIN_HASH_KEY]);
   const stored = r[PENDING_KEY];
@@ -308,7 +330,7 @@ async function mergePendingAccounts() {
     }
   }
   if (added > 0) {
-    await saveAccounts(accounts);
+    await writeAccounts(accounts);
   }
   await chrome.storage.local.remove(PENDING_KEY);
   return added;
@@ -317,7 +339,7 @@ async function mergePendingAccounts() {
 // Merge after unlock/setup and tell the user the outcome
 async function mergePendingAndNotify() {
   try {
-    const added = await mergePendingAccounts();
+    const added = await withStorageLock(mergePendingAccounts);
     if (added > 0) showToast(`${added} new account(s) added`);
   } catch (err) {
     console.error("Local2FA: pending merge failed:", err);
@@ -491,19 +513,21 @@ async function savePin(pin) {
   const newKey = await deriveAESKey(pin, encSalt);
 
   let accounts = [];
-  if (changingPin) {
-    // The pending queue is tied to the old PIN hash: merge it while it is readable
-    await mergePendingAccounts();
-    if (accountsCache === null) throw new Error("Accounts are not loaded");
-    accounts = accountsCache;
-  }
+  await withStorageLock(async () => {
+    if (changingPin) {
+      // The pending queue is tied to the old PIN hash: merge it while it is readable
+      await mergePendingAccounts();
+      if (accountsCache === null) throw new Error("Accounts are not loaded");
+      accounts = accountsCache;
+    }
 
-  const enc = await encryptData(newKey, accounts);
-  await chrome.storage.local.set({
-    [PIN_HASH_KEY]: hash,
-    [PIN_HASH_SALT_KEY]: pinHashSalt,
-    [SALT_KEY]: encSalt,
-    [ENCRYPTED_KEY]: enc,
+    const enc = await encryptData(newKey, accounts);
+    await chrome.storage.local.set({
+      [PIN_HASH_KEY]: hash,
+      [PIN_HASH_SALT_KEY]: pinHashSalt,
+      [SALT_KEY]: encSalt,
+      [ENCRYPTED_KEY]: enc,
+    });
   });
   aesKey = newKey;
   accountsCache = accounts;
@@ -1174,19 +1198,18 @@ async function handleImportConfirm() {
   if (!pendingImportData) return;
   const mode = document.querySelector('input[name="import-mode"]:checked').value;
   const imported = pendingImportData.accounts;
-  const current = accountsCache || [];
-  if (mode === "replace" && current.length > 0) {
-    document.getElementById("import-overlay").classList.add("hidden");
-    pendingImportData = null;
-    startReplace(imported);
-    return;
-  }
   try {
-    const accounts = [...current];
-    for (const acc of imported) {
-      if (!accounts.some(a => isSameAccount(a, acc))) accounts.push(acc);
-    }
-    await finishImport(accounts);
+    await withStorageLock(async () => {
+      const accounts = [...await refreshAccounts()];
+      if (mode === "replace" && accounts.length > 0) {
+        startReplace(imported);
+        return;
+      }
+      for (const acc of imported) {
+        if (!accounts.some(a => isSameAccount(a, acc))) accounts.push(acc);
+      }
+      await finishImport(accounts);
+    });
     document.getElementById("import-overlay").classList.add("hidden");
     pendingImportData = null;
   } catch (err) {
@@ -1194,8 +1217,9 @@ async function handleImportConfirm() {
   }
 }
 
+// Call inside withStorageLock
 async function finishImport(accounts) {
-  await saveAccounts(accounts);
+  await writeAccounts(accounts);
   lastRenderedHash = "";
   showSettingsStatus(`Imported. ${accounts.length} accounts total`);
 }
@@ -1216,24 +1240,35 @@ async function encryptedBackup() {
 }
 
 function startReplace(imported) {
-  const count = accountsCache.length;
+  let count = 0;
   openBackupFlow({
-    title: `Replace ${count} account(s)?`,
-    desc: `This deletes the ${count} account(s) you have now and imports ${imported.length} from the file. Save a backup first.`,
+    // Read on every check, so the count shown is always the count deleted
+    text: () => {
+      if (accountsCache) count = accountsCache.length; // null: the last read failed
+      return {
+        title: `Replace ${count} account(s)?`,
+        desc: `This deletes the ${count} account(s) you have now and imports ${imported.length} from the file. Save a backup first.`,
+        action: `Delete ${count} and import`,
+      };
+    },
     warning: "The backup is NOT encrypted. Anyone with this file can generate your codes. Keep it somewhere safe.",
-    action: `Delete ${count} and import`,
     fileName: "local2fa-backup",
-    snapshot: async () => accountsBackup(),
+    snapshot: async () => {
+      await refreshAccounts();
+      return accountsBackup();
+    },
     run: () => finishImport(imported),
   });
 }
 
 function startForgotPin() {
   openBackupFlow({
-    title: "Forgot PIN",
-    desc: "This erases all saved accounts and the PIN. Save an encrypted backup first. If you remember the old PIN later, restore it from Settings \u2192 Import JSON.",
+    text: () => ({
+      title: "Forgot PIN",
+      desc: "This erases all saved accounts and the PIN. Save an encrypted backup first. If you remember the old PIN later, restore it from Settings \u2192 Import JSON.",
+      action: "Erase everything",
+    }),
     warning: "Keep this file private. A short PIN can be guessed by someone who has the file.",
-    action: "Erase everything",
     fileName: "local2fa-encrypted-backup",
     snapshot: encryptedBackup,
     run: async () => {
@@ -1248,10 +1283,7 @@ function startForgotPin() {
 
 function openBackupFlow(flow) {
   backupFlow = flow;
-  document.getElementById("backup-title").textContent = flow.title;
-  document.getElementById("backup-desc").textContent = flow.desc;
   document.getElementById("backup-warning").textContent = flow.warning;
-  document.getElementById("btn-backup-confirm").textContent = flow.action;
   setBackupChecked(null, "");
   document.getElementById("backup-overlay").classList.remove("hidden");
 }
@@ -1264,6 +1296,10 @@ function closeBackupFlow() {
 // checked: JSON of the backup confirmed to be on disk, or null
 function setBackupChecked(checked, msg) {
   backupFlow.checked = checked;
+  const { title, desc, action } = backupFlow.text();
+  document.getElementById("backup-title").textContent = title;
+  document.getElementById("backup-desc").textContent = desc;
+  document.getElementById("btn-backup-confirm").textContent = action;
   document.getElementById("btn-backup-confirm").disabled = !checked;
   const status = document.getElementById("backup-status");
   status.textContent = msg;
@@ -1274,7 +1310,7 @@ async function handleBackupSave() {
   const flow = backupFlow;
   if (!flow) return;
   try {
-    downloadJson(await flow.snapshot(), flow.fileName);
+    downloadJson(await withStorageLock(flow.snapshot), flow.fileName);
   } catch (err) {
     if (flow === backupFlow) setBackupChecked(null, "Backup failed. Nothing was deleted.");
   }
@@ -1288,7 +1324,7 @@ async function handleBackupFileSelect(e) {
   let checked = null;
   try {
     const saved = JSON.stringify(JSON.parse(await file.text()));
-    if (saved === JSON.stringify(await flow.snapshot())) checked = saved;
+    if (saved === JSON.stringify(await withStorageLock(flow.snapshot))) checked = saved;
   } catch { /* unreadable file: not a backup */ }
   if (flow !== backupFlow) return; // cancelled meanwhile
   setBackupChecked(checked, checked
@@ -1301,15 +1337,17 @@ async function handleBackupConfirm() {
   if (!flow || !flow.checked || flow.running) return;
   flow.running = true;
   try {
-    // An account may have been saved after the backup was checked
-    const current = JSON.stringify(await flow.snapshot());
-    if (flow !== backupFlow) return;
-    if (current !== flow.checked) {
-      setBackupChecked(null, "Accounts changed after the backup. Save it again.");
-      return;
-    }
-    await flow.run();
-    closeBackupFlow();
+    // Check and delete under one lock: nothing can be saved in between
+    await withStorageLock(async () => {
+      const current = JSON.stringify(await flow.snapshot());
+      if (flow !== backupFlow) return;
+      if (current !== flow.checked) {
+        setBackupChecked(null, "Accounts changed after the backup. Save it again.");
+        return;
+      }
+      await flow.run();
+      closeBackupFlow();
+    });
   } catch (err) {
     console.error("Local2FA: bulk delete failed:", err);
     if (flow === backupFlow) setBackupChecked(null, "Something went wrong. Keep your backup and try again.");

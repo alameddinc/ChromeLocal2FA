@@ -32,9 +32,22 @@ function fakeElement() {
   };
 }
 
+// navigator.locks shared by every window and worker on the same disk
+const lockTails = new WeakMap();
+function fakeLocks(disk) {
+  return {
+    request(_name, fn) {
+      const result = (lockTails.get(disk) ?? Promise.resolve()).then(() => fn());
+      lockTails.set(disk, result.catch(() => {}));
+      return result;
+    },
+  };
+}
+
 // disk: plain object that outlives a popup; writes: every value ever stored
 function load(files, disk, writes = []) {
   const elements = {};
+  const hooks = {}; // beforeClear: runs just before the storage is erased
   const local = {
     async get(keys) {
       const out = {};
@@ -46,12 +59,13 @@ function load(files, disk, writes = []) {
       Object.assign(disk, JSON.parse(JSON.stringify(obj)));
     },
     async remove(keys) { for (const k of [].concat(keys)) delete disk[k]; },
-    async clear() { for (const k of Object.keys(disk)) delete disk[k]; },
+    async clear() { await hooks.beforeClear?.(); for (const k of Object.keys(disk)) delete disk[k]; },
   };
   const importMode = { value: "merge" };
   const downloads = []; // contents of every file offered to the user
   const event = { addListener() {} };
   const ctx = vm.createContext({
+    navigator: { locks: fakeLocks(disk) },
     crypto, TextEncoder, TextDecoder, URL, URLSearchParams, btoa, atob,
     Blob: class extends Blob { constructor(parts, o) { super(parts, o); downloads.push(parts.join("")); } },
     console: { log() {}, error() {} },
@@ -72,7 +86,7 @@ function load(files, disk, writes = []) {
   });
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   const run = code => vm.runInContext(code, ctx);
-  return { run, el: id => (elements[id] ??= fakeElement()), writes, downloads, importMode };
+  return { run, el: id => (elements[id] ??= fakeElement()), writes, downloads, importMode, hooks };
 }
 
 function openPopup(disk, writes) {
@@ -316,4 +330,46 @@ test("forgot PIN backup holds no plaintext and restores with the old PIN", async
   const reopened = openPopup(disk);
   await reopened.unlock("5678"); // the new PIN stays
   assert.equal(reopened.secrets(), [B.secret, A.secret, C.secret].join());
+});
+
+test("import reads the stored list, not the one in memory", async () => {
+  for (const mode of ["merge", "replace"]) {
+    const { disk, popup } = await diskWith([]);
+    const other = openPopup(disk);
+    await other.unlock("1234");
+    await other.run(`saveAccounts(${JSON.stringify([A])})`);
+
+    await popup.pick("import-file", backupJson([C]));
+    popup.importMode.value = mode;
+    await popup.click("btn-import-confirm");
+    if (mode === "merge") {
+      assert.equal(popup.secrets(), [A.secret, C.secret].join());
+      continue;
+    }
+    assert.match(popup.el("backup-title").textContent, /1 account/);
+    await popup.click("btn-backup-save");
+    await popup.pick("backup-file", popup.downloads[0]);
+    await other.run(`saveAccounts(${JSON.stringify([A, B])})`); // after the check
+    const before = JSON.stringify(disk);
+    await popup.click("btn-backup-confirm");
+    assert.match(popup.el("backup-status").textContent, /changed/);
+    assert.match(popup.el("backup-title").textContent, /2 account/);
+    assert.equal(JSON.stringify(disk), before);
+  }
+});
+
+test("an account can't be queued between the last check and the erase", async () => {
+  const { disk } = await diskWith([A]);
+  const p = openPopup(disk);
+  await p.click("btn-forgot");
+  await p.click("btn-backup-save");
+  await p.pick("backup-file", p.downloads[0]);
+  let save;
+  p.hooks.beforeClear = async () => {
+    save = rightClickSave(disk, C).then(() => "saved", err => err.message);
+    await new Promise(r => setTimeout(r, 50)); // time enough to land if nothing holds it back
+  };
+  await p.click("btn-backup-confirm");
+  assert.match(await save, /PIN not set up/); // told it was not saved, instead of silently lost
+  assert.deepEqual(disk, {});
 });
