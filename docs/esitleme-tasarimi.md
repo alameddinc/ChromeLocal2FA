@@ -252,13 +252,15 @@ Sahte QR'a karşı: eşleşme yalnız uygulamadaki "Cihaz ekle" ekranından baş
 5. Sunucu çıkarılan cihazın isteklerini reddeder ve ona imzalı `remove` satırını verir. Uygulama imzayı doğrularsa eşitlemeyi kapatır, yerel kasa durur. İmzasız ret yalnız uyarı gösterir.
 6. "Kayıp/çalındı" seçildiyse çıkarılan cihaz ayrıca hemen kilitlenir. Biyometri, cihaz parolası ya da PIN ile açılınca sorar: "Bu cihaz kayıp diye çıkarıldı. Hesaplar **bu cihazdan** silinsin mi?" Seçenekler "Sakla" (varsayılan) ve "Sil"; "Sil" ikinci bir kimlik doğrulaması ister.
 
-**Kural: uzaktan gelen hiçbir mesaj, imzalı olsa da, yerel kasayı sildiremez.** Uzaktan otomatik silme elendi: kilidi açık çalınan tek telefon bütün cihazları sildirebilirdi. Zaten çevrimdışı tutulan telefonda da işe yaramazdı. Bedeli: kayıp telefondaki veri kendiliğinden silinmez; onu cihaz kilidi ve aşağıdaki yenileme listesi karşılar.
+**Kural: cihaz çıkarma mesajı, imzalı olsa da, yerel kasayı sildiremez.** Uzaktan otomatik silme elendi: ele geçirilen tek telefon bütün cihazları sildirebilirdi. Zaten çevrimdışı tutulan telefonda da işe yaramazdı. Bedeli: kayıp telefondaki veri kendiliğinden silinmez; onu cihaz kilidi ve aşağıdaki yenileme listesi karşılar.
 
 > **Çıkarmak, inmiş anahtarları geri almaz.** Telefon çevrimdışı tutulur ya da verisi kopyalanmışsa üstündeki 2FA anahtarları orada kalır ve geçerli kod üretir. TOTP anahtarı ancak **ilgili serviste 2FA yeniden kurulunca** geçersiz olur.
 
 "Kayıp/çalındı" akışı bu yüzden o cihazdaki hesapları yapılacaklar listesi olarak gösterir: "GitHub: 2FA'yı sitede yenile → yeni QR'ı ekle → tamam". Liste, hesaplar yenilenene kadar açık kalır.
 
-Kilidi açık çalınan telefon da öbür cihazları çıkarabilir. Yukarıdaki kural gereği onlar en çok kilitlenir, yerel veriyi kaybetmez; kullanıcı kilidi açıp "Sakla" der, yeni kasa açar ve aynı yenileme listesini izler.
+Ele geçirilen telefon da öbür cihazları çıkarabilir. Yukarıdaki kural gereği onlar en çok kilitlenir, yerel veriyi kaybetmez; kullanıcı kilidi açıp "Sakla" der, yeni kasa açar ve aynı yenileme listesini izler.
+
+**Kalan risk:** hesap silme eşitlenen bir işlemdir. Sıradan silme 30 gün geri alınabilir, ama "Kalıcı sil" anahtarı her cihazdan kaldırır. Bu yüzden "Kalıcı sil" ve "Çıkar" her seferinde yeniden biyometri, cihaz parolası ya da PIN ister; yalnız kilidi açık telefonu kapan kişi ikisini de yapamaz. Cihaz parolasını da bilen ya da cihazın anahtarlarını kopyalayan kişi yapabilir; buna karşı güvence şifreli saklanan JSON yedeği ve servislerin kendi yedek kodlarıdır.
 
 ### 4.2 Kurtarma yolu
 
@@ -500,9 +502,10 @@ Gerçek hesap kullanılmaz; yalnız örnek anahtarlar.
 | 24 | Telefonda biyometri değişir | Boş kasa değil, yeniden eşleşme ekranı |
 | 25 | Cihaz saati 10 dakika ileri | Uyarı çıkar, eşitleme çalışır, kayıp yok |
 | 26 | Ortak test vektörleri Chrome, iOS ve Android'de | Aynı sonuç |
-| 27 | Kilidi açık çalınan telefon, öbür bütün cihazları "Kayıp/çalındı" diye çıkarır | Hepsi kilitlenir, **hiçbirinde hesap silinmez**; kilit açılıp "Sakla" denince kodlar üretilir, yeni kasa açılabilir |
+| 27 | Çalınan telefon (parolası da biliniyor), öbür bütün cihazları "Kayıp/çalındı" diye çıkarır | Hepsi kilitlenir, **hiçbirinde hesap silinmez**; kilit açılıp "Sakla" denince kodlar üretilir, yeni kasa açılabilir |
 | 28 | Hesap kalıcı silinir; sonra eski kopyası olan çevrimdışı cihaz bağlanır | Anahtar geri gelmez, o cihazdan da silinir |
 | 29 | Hesap kalıcı silinir; bunu görmeyen cihaz daha sonra düzenlemiştir | Hesap anahtarıyla her cihazda yaşar; yeniden silinince 30 gün çöp kutusunda kalır |
+| 30 | Kilidi açık telefonda kimlik doğrulanmadan "Çıkar" ya da "Kalıcı sil" denenir | İkisi de yapılmaz, sunucuya yazma gitmez |
 
 ---
 
