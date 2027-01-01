@@ -172,6 +172,13 @@ function base64ToArray(b64) {
   return arr;
 }
 
+// Same name with a different secret is a different account.
+// Keep in sync with popup/popup.js.
+function isSameAccount(a, b) {
+  const norm = (s) => String(s || "").replace(/[\s=]/g, "").toUpperCase();
+  return a.issuer === b.issuer && a.label === b.label && norm(a.secret) === norm(b.secret);
+}
+
 async function saveAccountToStorage(account) {
   const pinResult = await chrome.storage.local.get(PIN_HASH_KEY);
   const pinHash = pinResult[PIN_HASH_KEY];
@@ -192,14 +199,13 @@ async function saveAccountToStorage(account) {
       const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, pendingKey, ciphertext);
       pending = JSON.parse(new TextDecoder().decode(decrypted));
     } catch {
-      pending = [];
+      // Don't treat an unreadable queue as empty: writing would destroy it
+      throw new Error("Pending accounts could not be read. Nothing was saved.");
     }
   }
 
   // Duplicate check
-  const exists = pending.some(
-    (a) => a.issuer === account.issuer && a.label === account.label
-  );
+  const exists = pending.some((a) => isSameAccount(a, account));
   if (exists) {
     throw new Error(`Account "${account.issuer}:${account.label}" already in queue`);
   }
@@ -220,8 +226,9 @@ async function saveAccountToStorage(account) {
 }
 
 function sendNotification(title, message) {
-  chrome.action.setBadgeText({ text: "!" });
-  chrome.action.setBadgeBackgroundColor({ color: "#7c5cff" });
+  const isError = title === "Error";
+  chrome.action.setBadgeText({ text: isError ? "ERR" : "!" });
+  chrome.action.setBadgeBackgroundColor({ color: isError ? "#dc2626" : "#7c5cff" });
   setTimeout(() => chrome.action.setBadgeText({ text: "" }), 3000);
   console.log(`Local2FA: ${title} - ${message}`);
 }
