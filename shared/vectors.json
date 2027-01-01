@@ -1,0 +1,831 @@
+{
+ "note": "Fixed cross-platform vectors. All keys and accounts are made up. Do not regenerate: a changed value means a broken format.",
+ "pairing": {
+  "offer": {
+   "p": "JTA7RlFcZ3J9iJOeqbS_yg",
+   "s": "SlVga3aBjJeirbjDztnk7w",
+   "r": "have",
+   "e": {
+    "priv": "b3qFkJumsbzH0t3o8_4JFB8qNUBLVmFsd4KNmKOuucQ",
+    "pub": "0dNnnoruATrX8nJXhBGp2erlk7la9xCOCUVpw6TBEFE"
+   }
+  },
+  "uri": "local2fa://pair?v=1&p=JTA7RlFcZ3J9iJOeqbS_yg&k=0dNnnoruATrX8nJXhBGp2erlk7la9xCOCUVpw6TBEFE&s=SlVga3aBjJeirbjDztnk7w&r=have",
+  "t": {
+   "priv": "lJ-qtcDL1uHs9wINGCMuOURPWmVwe4aRnKeyvcjT3uk",
+   "pub": "qou04WoRy69IapJuUOleV53FO1rVSCLfQPMSkvF6A1c"
+  },
+  "nE": "ucTP2uXw-wYRHCcyPUhTXg",
+  "nP": "3un0_woVICs2QUxXYm14gw",
+  "commit": "-gu6v2fyRlJMfH5_ypJCDEQltvtlvY5qzfSpvNKO2oQ",
+  "session": {
+   "ep": "y7oydCaqXXmd0VJcUPDp9JYeLIHdUY1-Tz-MPUok4EU",
+   "pe": "d7Ogb1cKYTD5_WAatKL-mi2ASD5xM9bx9UXj5nbZUFs",
+   "code": "056337"
+  },
+  "message": {
+   "step": "join",
+   "value": {
+    "deviceId": "Aw4ZJC86RVBbZnF8h5KdqA",
+    "name": "Örnek telefon"
+   },
+   "body": "{\"iv\":\"KDM-SVRfanWAi5ah\",\"ct\":\"jDqGrg5gpPKqJxKhk0D8Un5lN-nhS08IFnMqC0EElgGmjBt_WRP3xg0Ibv790mZkYjxj_L9oT7LvI6NqSBaDhcO9tBqc4AGRtAXUsXk\"}",
+   "mac": "zWxsBVU7I1immqqQ5GAEBXnB3eVh5i4HQ2Netw9aiEo"
+  }
+ },
+ "device": {
+  "id": "TVhjbnmEj5qlsLvG0dzn8g",
+  "enc": {
+   "priv": "cn2Ik56ptL_K1eDr9gEMFyItOENOWWRveoWQm6axvMc",
+   "pub": "1-pPiL6Ve21iziEZofLJND0Zv85jYzivP0HwZJzCVzk"
+  },
+  "sig": {
+   "priv": "l6KtuMPO2eTv-gUQGyYxPEdSXWhzfomUn6q1wMvW4ew",
+   "pub": "T0oFvk9hcKms9iNvfR_jSzxl40Obct32O-8aivLm3eE"
+  }
+ },
+ "vault": {
+  "vk": "KzZBTFdibXiDjpmkr7rF0Nvm8fwHEh0oMz5JVF9qdYA",
+  "vault": {
+   "v": 1,
+   "accounts": {
+    "00000000-0000-4000-8000-000000000001": {
+     "otp": {
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30
+     },
+     "issuer": [
+      "Örnek",
+      "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+     ],
+     "label": [
+      "ornek@example.com",
+      "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+     ],
+     "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+     "createdAt": 1798750000000,
+     "purge": null,
+     "del": null
+    }
+   },
+   "deviceNames": {}
+  },
+  "package": {
+   "v": 1,
+   "vaultId": "dYCLlqGst8LN2OPu-QQPGg",
+   "epoch": 3,
+   "rev": 42,
+   "iv": "mqWwu8bR3Ofy_QgT",
+   "ct": "6GQ8tcLEMbfEY_KACraB9LE9f1ByD0FlETp0e-KwGuPxohztrTDLfOxN32jlgI_ZEVsNO9GIwxlaJo83bsO7mxaCMUdH9AuzoSomhKlG7X9PRJ0MgyBh9JJJd1ES5qs0xIIAWRilQVq6ELfA2Fj_9PFrrhuXP7nZCxgqVDHCz5R3OactJWWHHYEt0xqQli8gD_P_J7ApkBzxFZ1Dvx4cNVWfx_n-tzv4vloMPGmkVLEa_Sw4z6klP6elyGi5M2Bsr3l6ZlTuPEIH3fhSbKzmyebwowtciQKsGY_D_BL53adgWsUoNwBa1Lh87n4iSF1U3sgcHOPS-N7cyQiWX51yE9yu49Csg9XwP37naMHeZ6y3M-iWM_R09mt5dgGb3YI9dK9YA8KVmJ8b8plND5ywY8fA_XN7ho0285Z-Gx5FHM_oCCBVAt906m_cfgad6Zdox82IN6RdpZJiAW0KcxgnQQCHpTKuW8K0HihmP5frGcwUBhrtcbuzulSNaxBkMvBq4h1rxBeltGoVb7r578OP1pUuO4d_J40_tDSFMOiLlnPxvwps3Jlb6imnxX5J32M4rIgFdE9CMK-x-lRfRJ2MkfQ1dLp8nPG4hEYVwDNv3tFmNem1BD2No9YaLCFHJd5hh1bexyjQLuGY-MP1LqBSoE7t_PtJnZ00dETXQSu8FCPvk-UPsiKDOGtgOlq35vF76oykABlx_CN_5Arqayz_pScLUUWYAshr7-TfUoxk7cfJ4uVCN4xD-Ykqxt3oOUH8V0gA6KRL7eQKGiYnXJ-U1Xu3vB8jaQy5ugS8s3XBwouGfMFPkqiw5e73RA3GFWEeB5iVMNigxmmc1TaFvOVjjwiL3hFVbFpwSAdJ7L_PMshMlPFf4gC8vK8_HOkSTcxNCBJN3zxyQDny91wxLrgIS-QmdobcwMoPfDk8VlhBmWmsbshPVFXc2I8K6GGYUSI-gSOjc-gMkzR5FW0rb1YuUXFZ5e-O3CgTftymNcoCllFE-ymjQU-UQfq6tpeTBbVl979zKYIfxtdCtJrftPxxDw0GwQduTa2WL5Yy7-j4hwR5tG-F6NCyFrSNN4xlob57Yd8lEffswe2lO7XD3jN7OT6SkYwQ8EXnwqTD5EIeM_bNlp52r_b9iw6oeMK0oww4VhkSK943kGXe4xuPh3MuB9yYTlnt95_1qlZnLQTCa8DYhGGZO5zCGTZyjLRRbmlwz767l8K7IBwjXwuI-QvRLQ8yYDntesdm8z4Y-m6s_hPSv5Vqau_aOtxbLo9pN8Pj-JF1Q363x8JK6c6EuvmmLox1awUVmHDlAutH50ogNNe7s01Zm2PYIe7G2y5CCl8lyH_ETpKI1Dl4jVO0wpDNuECn6ajcdgJS4N6Ct09lZK3C0zVWF5qUYi_rkM_HjsR77qoId7ILGe7MRj-_whTs1N1v59pfqLIYbkbCryCjLZBrCOyFY-DuiGOBBu8MVjHw2XGOqexKr9oWpP6hf8Sy52ymRhvnI_N_dt44bSi_xV9bLHqA_QDW7Sus5lDc7QjtF7GoXNCs3mq06bEf4cfCFEwecgetPvmEsY0Y7tIMcq01PUo3FTLFwR8bKELjOKaMGbfXEjzzZ3z2hoS5V-Bj-P1LNP8GBZ2qDeKjYx1KApm6wkRH1ovYRNr6DBAHGd-KVD_G0RfVd7p4HeSL96pkz-SH9RAFQpdzxYrixCmROZ3v2ssDo18V3yQoR107SrWyuoH7lXzZG6krlzAtDnGKsGyUOwRI9zZ_byz4k0rPgonXblGcLfsNthTVcZzOITytpuDFkh0iKHSU5Qm6gNWS2B8oFg1dpRZt5PaXpGGTyjpbNjdey2m8KjFlw-R-MFtvKcT6H7vD5z-RjmgrMO4wAssQG_9AxwSwju8DfUm1eKL9xow_ChQmqhJSR0-YcQtwoX3b8EqiitPFB-ScuIc1LIhkY3tOGdcHml-yy77m2ApC8y4yDVbqbEoPNYoRP2i0HOhW8XOCJKI7-BUBF0ode2ULqgBl580pMh1ksKZUPJ0eBAzj-iE_Qf5MOcRGIfga_Xt0NG3fLXciDqVPmbPlXbEf5gv1ozJYqVibqx6vNlhIdwBh17NyRNKj2OW5OQyXJOeCShLgJbXnYyeRj0mkLNeUigWLclqRgD-gq_QuI5f4kG9Jkv-btIZ5Z4EWjv8m0b7PieKaH97p2gWs2zWawtaRMKzAyQdITMAkaX-F2E9z81k3LKwlvvFf2hRHDdCJCqXPRx-mqUYY0iPhBHX23-67-XUm5KjNEBTZg3m985ZSjQTQW6Yshde7SFbtAjMbK2CtfVmJ3EDZ5R14lKFlspANIRX4DQDFCY-cLcHCOFDT2myD7Qn62nRzSjX7C5Nu30S-cbuxsqCWmQVF_Os2wuo1h3K45E_willK8mOPOD2-bt1aYL_qhbap78BPTCA8bDRDLHzG2dAI0o8x-89TZVc72WXeo5RFe5_EJeQD8ebSDLU5G5Db4t-k_WOQjUkiqVoo1yPYAneKwd3_sHvWGZUKMRuX2I-wZ9um5K1ExOn21wJq-ZUZev1hW8Y35V12JEPVkGFirNWfJxjWUO_ytcjgjajMhReW8kEK95fWVYPWXp_NsfqREnXiDkbYuf83BYvsfQZHC2DHhCHfY8lxZBjeXLN2zSXWKoUsLwsdCuHNJPabXE0AGyoGnzI8eCW2-80IgzokhQ2HdS-NwqTOHxLHFrKGZED7OCNqBzEzEgLn5-y0K6JtIbpDdmETd6k7c0fYYuV-RQGA5DtNGjFzCYXYv66i8cPwsrCppTz9Djb4NKkHKYu_sxWOvLvoCZL503dwE1L29QDVm58KfMlbpk24pZ7ATGz0FLqR5Bf4stGh1lByj6Cv0JezGdFG0YUq5U_6GqFJkqRXXkYMb7UgeBvW_JNS095UyCo2D5oF3IBryNIgRYn8M9fpnNKcK6xJKPHt-thfwgCMGax2IN5uhSxQg1ZW8a05g8Cj0YyaJoPH-DzMlOICePh-DXer-FRh7uPHRlel7i8o-2_1MIrM9369dd479O0_5aqsD7sBm_jriC8j1Mrg9VWr9pVq992ApM0U5iM8a29Er7j9uqvq0NLNUJfz58lDO0iSVhs_CJftbKuf1W4N1LymO_1V7ALKfksEtt7VI5ymy2Z0Dy6p1LzPZKPAjg0j5_3WP_uSkeJbT4MP3B5rWgdbQAg0n0vu9Vfnby6iqM0JCqX2whraKbHA91cLEpp3ZdYEx5IQasetQXaUmwyJecbjNWKvg-qrb4h6DU9qzhCA7meeLOaNfTVvNmSt_fE9doHcc5zGCzSHv7alEZxCQKrEDGHQgysw_GiVn5sgup-KGA44jOZwTLdRaYOpC9XQkPNvN-8T5acusKsNfTe1BirQ1VupUT-oRKT2wSDVxVVPKgXri-s3WwS2bpbc7Wr0WZ2jePJ9Q3qAgXPxfKEDQgwqBV-W5qdtz93EqjQV8Ip7CH52FXMY5Gyp4cUEkAnSlMju7k4AeQfUzkrOhVRhQLSd0if7f06odHZfCSrHNS_MhR6HXWZw9iX4gGwtMMnp2Fid0ek70efoSywqryqoR5rqRAEhsRIxV2ygkwcxZ3WRMh8n_L30YjB5_23P0tpRbWcurl1eZ9fcv7lcO4H5bO6GiCTesdFlHWg_mBkoeUNFF2-lcSu6J56qAeo3TxDUhPPEE43_Nh1r-xzlrUN6AEJrDX3xCd_zTPRQoPzUJNSiRByu_rzhkVDcT1k9tRr5Yosztim9NLwILW4hTGCj8PKds3nVOPwIy81tudcuNOut7-cB_8g5aq6bNZ8augl_iua70K9AWgqF-6uqKEu-B03oK3lce70TQ1tXckClcrl9VktH814GmKOYhBwzrFmW59j5IyVU2FUvgoQeAQ6SMNKfvql35Vv8YlkbMvgIrPnfwtbMomrLN7-L0azTahRMhqYN7RWm_dgrk-W_OxNl_DwnYTe5YWYkHyCyhegpiopyTKRmpi4vWGda-kPdaGZ7ht9eRrCU0luwa8TqVBgTqe3HkSVrtLynypZmuOqSi9y6-kbL0mEG_cemyinUJvvqwsh9jEN5det007ZvMobYcpgB0IA-kjGVtM82uXJoBhpV_HvRd8MBP-mO1f6vKHTn0D2f3lY6oUwsgvzLcTSZcVVPd2fNHDV7quvhdmERYMVm1yuYMrv_oXwAZIRdtKXdyO7HNBhpP-P0c-vpQNAx1vXLCYs5KWFBbnXpu5nWNYMY_3DbPM3uMqA1S87r6KWAN8sRXCusn3FVF-z2OapIrYvjxGEIdzX4OBgFzK50K2rHNO4jvEtRmKsBVdQDhCs4eWBd6NsXW6jMkiMpRcvt16KkH5Gtpbtc2_S-3SkJosjXWp1yVgDPEhvLPCHLU1ftqb4MhZRh6sWj-rZNVo-1LtE7b6CNKzxfzcB69pM7fOgUfv4g3rI1zTMWXWYYo_Vc43iN2WKIauAbfKVpbhwqW5N6Q8hTsJdjIdRSiV7U-3nN0Rgd2DKLDn_uTVE7d8BSoudnz_uqGHT_t9unOb80uEw9f1vTmGZHPE7q4NmXCCm0FjW5KEssmu-vsBbRxn7yH_gJiRt5ISpXh8d71HFD9w1goxV1ZjH_k0y7CdRJmFamtjl2W3jhPvEYx6ktuv-14Jym9L3QCkBj6L2gIe5BW-8O3K_e8au_aen-uwcEibgKBSJyj0M1IpT_mu1M8u6SenqZ9YKJ3-ZcapaWfqgjcM2lUISo_Wd7muxRo3QpSoNYA8sfk3vMPWGREunTBAFRRu4z-LqDgOa7qfyR_2W_VJTI16oRH1z7-1QNYQACRZyW6ra9SS-iibkzgR8ZfUBo3hg-eztaA2CmNZLKeheNusVhhefzZPIiNzOw7mu-Uev3PtEI2HbVk_x8Ii3coH0OxSuC3gczDFLyQwmqwvQIV2xuUA-adQ1N_l3q-rKON9quwwVxZ03wFTOTPqSpPvj1m-TR0XrtLMg30zrXrM_8l2VfhRC-1jf-1NM9oHKblq-gEYtcwm5qFhHMc8R9anGZgoa3y57DvLjxhXfks566Hto246VOenY3LNY386DC45uFRl9x1L9DuXkt-08Ds7ULFYEFWk5mqdLr1JRxcTqJKN5k6cCpNw59i5AEB0yp4OVL28ZjdgTgdVhbBmM0T8egw2jZEGlyiXnvaA5voy8HhiI-wbSy_4SL0SXRjY_vWLhPmEjDM0Q73pVIiDtAdkcu7UniYP9hsy1AiWTOLNoGvkgq7b1rpSaRs1vxuc2v7Ry6HiONlac6QimBac40-rdLzfzdcb1hTgbW8AatFlHBBmNCmZqE--_gFVCFx4DhfB4tVAF9eLPFz4rqkyJZMMTTyKTnQLguw8ziapZI0RPOHE5YuNBV_bsReQhULAt8Wl6n20BamdpxrXq6LV87nC8myLpSmZuSNLUZx5FCRVbMiFNmvFSlfBiP1GZyhRK89AFSur99fiRDB8sVY1MZ0SLeTdE--Z-HFXA"
+  }
+ },
+ "wrap": {
+  "xPriv": "v8rV4Ov2AQwXIi04Q05ZZG96hZCbprG8x9Ld6PP-CRQ",
+  "vk": "KzZBTFdibXiDjpmkr7rF0Nvm8fwHEh0oMz5JVF9qdYA",
+  "vaultId": "dYCLlqGst8LN2OPu-QQPGg",
+  "epoch": 3,
+  "box": {
+   "epk": "h3_kWrh146JKdk0bWqtuiiyUIBCEGRDA4JFJ-g9gliA",
+   "iv": "5O_6BRAbJjE8R1Jd",
+   "ct": "mXLCSS6sMC7y0ru28etx1D2Pg7hKRSsyfY-R5VGf420tknpRMxt088xt7LXi7k-j"
+  }
+ },
+ "log": {
+  "vk": "KzZBTFdibXiDjpmkr7rF0Nvm8fwHEh0oMz5JVF9qdYA",
+  "newVk": "UFtmcXyHkp2os77J1N_q9QALFiEsN0JNWGNueYSPmqU",
+  "entries": [
+   {
+    "body": "eyJuIjoxLCJwcmV2IjpudWxsLCJ0eXBlIjoiY3JlYXRlIiwiZGV2aWNlIjp7ImlkIjoiVFZoamJubUVqNXFsc0x2RzBkem44ZyIsImVuY1B1YiI6IjEtcFBpTDZWZTIxaXppRVpvZkxKTkQwWnY4NWpZeml2UDBId1pKekNWemsiLCJzaWdQdWIiOiJUMG9Gdms5aGNLbXM5aU52ZlJfalN6eGw0ME9iY3QzMk8tOGFpdkxtM2VFIn0sImVwb2NoIjoxLCJ2a0NvbW1pdCI6Ik1KTmRNTHl0SW9obTV3SVpwbFJ5dDdPQXVTZm1aSFRBd1pLcmctS3JqSkUiLCJieSI6IlRWaGpibm1FajVxbHNMdkcwZHpuOGciLCJhdCI6MTc5ODc1MDAwMDAwMH0",
+    "sig": "fLLiYq_015IEO9D4YvL8HvNbBQYizzQnx27uHImd4gGMAQgGduFMtzBMqdue_VDPgfkC4PBOG4dH_qmebu5qBQ"
+   },
+   {
+    "body": "eyJuIjoyLCJwcmV2IjoiRlhSbEV6WHRuMl9mYTMyb2tOOTB2bGRBU09vQTFBQkFwTjR4NFp2OEZ3QSIsInR5cGUiOiJhZGQiLCJkZXZpY2UiOnsiaWQiOiJ2TWZTM2Vqel9na1VIeW8xUUV0V1lRIiwiZW5jUHViIjoiN0hLZFVBRDVVZkloNHg2dW9NT0VsbHZaUF9VVVhsWnNYejFOdWdsN1BTcyIsInNpZ1B1YiI6IkxxUzhJdTNZRFRjeFdwY0t1RkdQTVdPV2tudFpLYkpfSmc0QlNqU2FtNDAifSwiZXBvY2giOjEsInZrQ29tbWl0IjoiTUpOZE1MeXRJb2htNXdJWnBsUnl0N09BdVNmbVpIVEF3WktyZy1LcmpKRSIsImJ5IjoiVFZoamJubUVqNXFsc0x2RzBkem44ZyIsImF0IjoxNzk4NzUwMDAwMDAxfQ",
+    "sig": "8QXQXEJ4Fa3QxH63GOlMWKx1pz23iS9cDeFBFRQKGO7wCtNrS7XJwq__Ry-b5T1eBk3_Nu9AzqAiSpbt1H07Cg"
+   },
+   {
+    "body": "eyJuIjozLCJwcmV2Ijoia25FMVJwdWVUS1B0cURvdDVzQVoyRGliTDd5QVJENnJ4ZFpOQnRCRlVaRSIsInR5cGUiOiJyZW1vdmUiLCJkZXZpY2UiOnsiaWQiOiJ2TWZTM2Vqel9na1VIeW8xUUV0V1lRIiwiZW5jUHViIjoiN0hLZFVBRDVVZkloNHg2dW9NT0VsbHZaUF9VVVhsWnNYejFOdWdsN1BTcyIsInNpZ1B1YiI6IkxxUzhJdTNZRFRjeFdwY0t1RkdQTVdPV2tudFpLYkpfSmc0QlNqU2FtNDAifSwiZXBvY2giOjIsInZrQ29tbWl0IjoiQWRPYmViaXQ5V3MzR2ItbVJkU0FEN216YUN3SEpvR2x2NG1fSHpFcTN4YyIsImxvc3QiOnRydWUsImJ5IjoiVFZoamJubUVqNXFsc0x2RzBkem44ZyIsImF0IjoxNzk4NzUwMDAwMDAyfQ",
+    "sig": "vuRB3j9kYEmAqwH3VK15RrrnMtm8XH4wBeVYX3IALwbNvABV3FlgFN1z3TyEbe9HGMTpKerVYVKGggs5MWCiAg"
+   }
+  ],
+  "state": {
+   "n": 3,
+   "head": "MUcq-6jRtSvad9AqE9agEw5fkPyfjZplkgoBNM8Govk",
+   "epoch": 2,
+   "vkCommit": "AdObebit9Ws3Gb-mRdSAD7mzaCwHJoGlv4m_HzEq3xc",
+   "devices": [
+    {
+     "id": "TVhjbnmEj5qlsLvG0dzn8g",
+     "encPub": "1-pPiL6Ve21iziEZofLJND0Zv85jYzivP0HwZJzCVzk",
+     "sigPub": "T0oFvk9hcKms9iNvfR_jSzxl40Obct32O-8aivLm3eE"
+    }
+   ]
+  }
+ },
+ "recovery": {
+  "code": "BEKB-6KRV-IBFV-MYLM-O6BI-3GFD-V244-JT62-63",
+  "device": {
+   "id": "ibI04R01aPlAz9X5NfAMkw",
+   "enc": {
+    "priv": "bCxdEihp0hO314aeE4jTQ-27vkSA1w7WQFjd8uG5XjI",
+    "pub": "R1q1fIp1VMWutTFU6jdlY5foVLqIYByp9ziyZbiL3Ww"
+   },
+   "sig": {
+    "priv": "TI3DmVmQbpOox-HscEUTRG-oAepBA4CUdZw4vG0OJOw",
+    "pub": "jMvqdy_Uv72PG_gjNFBqXRrB39o7UKcT3bYATQO1KA4"
+   }
+  }
+ },
+ "merge": [
+  {
+   "name": "different fields: both kept",
+   "a": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "A",
+       "01a2cddad385-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {}
+   },
+   "b": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "b",
+       "01a2cddad386-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {}
+   },
+   "merged": {
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "createdAt": 1798750000000,
+      "del": null,
+      "issuer": [
+       "A",
+       "01a2cddad385-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "b",
+       "01a2cddad386-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "purge": null,
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+     }
+    },
+    "deviceNames": {},
+    "v": 1
+   }
+  },
+  {
+   "name": "same field: later stamp wins",
+   "a": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "A",
+       "01a2cddad385-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {}
+   },
+   "b": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "B",
+       "01a2cddad386-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {}
+   },
+   "merged": {
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "createdAt": 1798750000000,
+      "del": null,
+      "issuer": [
+       "B",
+       "01a2cddad386-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "purge": null,
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+     }
+    },
+    "deviceNames": {},
+    "v": 1
+   }
+  },
+  {
+   "name": "edit unseen by the delete: account lives",
+   "a": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": {
+       "ts": "01a2cddad38a-0000-TVhjbnmEj5qlsLvG0dzn8g",
+       "seen": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      }
+     }
+    },
+    "deviceNames": {}
+   },
+   "b": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "b",
+       "01a2cddad385-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {}
+   },
+   "merged": {
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "createdAt": 1798750000000,
+      "del": {
+       "ts": "01a2cddad38a-0000-TVhjbnmEj5qlsLvG0dzn8g",
+       "seen": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "b",
+       "01a2cddad385-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "purge": null,
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+     }
+    },
+    "deviceNames": {},
+    "v": 1
+   }
+  },
+  {
+   "name": "permanent delete against an old copy: key stays gone",
+   "a": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": null,
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "del": {
+       "ts": "01a2cddad38a-0000-TVhjbnmEj5qlsLvG0dzn8g",
+       "seen": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      }
+     }
+    },
+    "deviceNames": {}
+   },
+   "b": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {}
+   },
+   "merged": {
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "createdAt": 1798750000000,
+      "del": {
+       "ts": "01a2cddad38a-0000-TVhjbnmEj5qlsLvG0dzn8g",
+       "seen": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "otp": null,
+      "purge": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+     }
+    },
+    "deviceNames": {},
+    "v": 1
+   }
+  },
+  {
+   "name": "permanent delete against a later edit: key survives",
+   "a": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": null,
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "del": {
+       "ts": "01a2cddad38a-0000-TVhjbnmEj5qlsLvG0dzn8g",
+       "seen": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      }
+     }
+    },
+    "deviceNames": {}
+   },
+   "b": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "b",
+       "01a2cddad394-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {}
+   },
+   "merged": {
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "createdAt": 1798750000000,
+      "del": {
+       "ts": "01a2cddad38a-0000-TVhjbnmEj5qlsLvG0dzn8g",
+       "seen": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "b",
+       "01a2cddad394-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "purge": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+     }
+    },
+    "deviceNames": {},
+    "v": 1
+   }
+  },
+  {
+   "name": "permanent delete against a later restore: key survives",
+   "a": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": null,
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "del": {
+       "ts": "01a2cddad38a-0000-TVhjbnmEj5qlsLvG0dzn8g",
+       "seen": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      }
+     }
+    },
+    "deviceNames": {}
+   },
+   "b": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad394-0000-vMfS3ejz_gkUHyo1QEtWYQ",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": {
+       "ts": "01a2cddad38a-0000-TVhjbnmEj5qlsLvG0dzn8g",
+       "seen": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      }
+     }
+    },
+    "deviceNames": {}
+   },
+   "merged": {
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "createdAt": 1798750000000,
+      "del": {
+       "seen": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+       "ts": "01a2cddad38a-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "purge": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "restored": "01a2cddad394-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+     }
+    },
+    "deviceNames": {},
+    "v": 1
+   }
+  },
+  {
+   "name": "same name, different key: both kept",
+   "a": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {}
+   },
+   "b": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000002": {
+      "otp": {
+       "secret": "GEZDGNBVGY3TQOJQ",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad381-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad381-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "restored": "01a2cddad381-0000-vMfS3ejz_gkUHyo1QEtWYQ",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {}
+   },
+   "merged": {
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     },
+     "00000000-0000-4000-8000-000000000002": {
+      "otp": {
+       "secret": "GEZDGNBVGY3TQOJQ",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad381-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad381-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+      ],
+      "restored": "01a2cddad381-0000-vMfS3ejz_gkUHyo1QEtWYQ",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {},
+    "v": 1
+   }
+  },
+  {
+   "name": "unknown fields are kept",
+   "a": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null,
+      "icon": "a"
+     }
+    },
+    "deviceNames": {},
+    "x": 1
+   },
+   "b": {
+    "v": 1,
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g",
+      "createdAt": 1798750000000,
+      "purge": null,
+      "del": null
+     }
+    },
+    "deviceNames": {
+     "vMfS3ejz_gkUHyo1QEtWYQ": [
+      "Örnek",
+      "01a2cddad383-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+     ]
+    }
+   },
+   "merged": {
+    "accounts": {
+     "00000000-0000-4000-8000-000000000001": {
+      "createdAt": 1798750000000,
+      "del": null,
+      "icon": "a",
+      "issuer": [
+       "Örnek",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "label": [
+       "ornek@example.com",
+       "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+      ],
+      "otp": {
+       "secret": "JBSWY3DPEHPK3PXP",
+       "algorithm": "SHA1",
+       "digits": 6,
+       "period": 30
+      },
+      "purge": null,
+      "restored": "01a2cddad380-0000-TVhjbnmEj5qlsLvG0dzn8g"
+     }
+    },
+    "deviceNames": {
+     "vMfS3ejz_gkUHyo1QEtWYQ": [
+      "Örnek",
+      "01a2cddad383-0000-vMfS3ejz_gkUHyo1QEtWYQ"
+     ]
+    },
+    "v": 1,
+    "x": 1
+   }
+  }
+ ]
+}
