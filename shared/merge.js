@@ -46,9 +46,10 @@ export function checkVault(vault) {
     Object.values(vault.deviceNames).every(isEntry) &&
     Object.entries(vault.accounts).every(([id, a]) =>
       UUID.test(id) && isObject(a) && isEntry(a.issuer) && isEntry(a.label) && isStamp(a.restored) &&
-      (a.purge === null || isStamp(a.purge)) &&
       (a.del === null || (isObject(a.del) && isStamp(a.del.ts) && isStamp(a.del.seen))) &&
-      // A missing key is only valid after a permanent delete
+      // Only a deleted account can be purged. Merging keeps this true, so a
+      // missing key always means deleted and purged, never a living account.
+      (a.purge === null || (isStamp(a.purge) && a.del !== null && a.del.seen >= a.purge)) &&
       (a.otp === null ? isPurged(a) : isObject(a.otp) && typeof a.otp.secret === "string"));
   return ok ? vault : fail("bad-vault");
 }

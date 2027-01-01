@@ -179,8 +179,14 @@ test("rows: exact duplicates share a row, a different key or name does not", () 
 
 test("unknown vault version and a living account without a key are refused", () => {
   assert.throws(() => M.mergeVaults(one, { ...one, v: 2 }), /unsupported-version/);
-  const broken = { ...one, accounts: { [ID(1)]: { ...one.accounts[ID(1)], otp: null } } };
-  assert.throws(() => M.mergeVaults(one, broken), /bad-vault/);
+  const account = one.accounts[ID(1)];
+  const purge = account.restored;
+  const del = { ts: M.makeStamp(2000, 0, "a"), seen: M.makeStamp(999, 0, "a") }; // has not seen the last change
+  for (const bad of [{ otp: null }, { otp: null, purge }, { otp: null, purge, del }, { purge }]) {
+    const broken = { ...one, accounts: { [ID(1)]: { ...account, ...bad } } };
+    assert.throws(() => M.mergeVaults(broken, broken), /bad-vault/);
+    assert.throws(() => M.mergeVaults(one, broken), /bad-vault/);
+  }
 });
 
 test("random three-device histories: merge order never matters and no key is lost", () => {
