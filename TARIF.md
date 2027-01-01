@@ -10,6 +10,7 @@ Veri `chrome.storage.local` içinde, PIN'den türetilen anahtarla şifreli durur
 - `content-script.js`: her sayfada çalışır; canvas, SVG ve blob görüntüyü alır
 - `offscreen/`: görüntüden QR çözme (jsQR)
 - `popup/`: açılır pencere. `popup.js` PIN, şifreleme, kod listesi, düzenleme, dışa/içe aktarma işlerinin hepsini yapar
+- `shared/`: eşitlemenin ortak çekirdeği (ES modülü; birleştirme, şifreleme, üyelik günlüğü, eşleşme, kurtarma). Henüz hiçbir ekran yüklemez. `vectors.json` sabittir: değeri değişirse biçim bozulmuştur, yeniden üretme
 - `lib/`: repoya kopyalanmış üçüncü taraf kütüphaneler (jsQR, otpauth, qrcode-generator)
 - `utils/`: **çalışan kod değil**; hiçbir dosya yüklemez, yalnız referanstır
 - `README.md`, `SECURITY.md`, `PRIVACY.md`: tanıtım, tehdit modeli, gizlilik metni
@@ -30,6 +31,11 @@ Linter ve CI **yok**. Komutları repo kökünde çalıştır.
 Veri kaybı testleri (sahte DOM ve depo; gerçek Chrome yerine geçmez):
 ```bash
 node --test tests/data-loss.test.js
+```
+
+Ortak çekirdek testleri (Node 22.7+; Chrome ve mobilde denenmedi):
+```bash
+node --test tests/shared.test.mjs
 ```
 
 Aşağıdakiler yalnız hızlı kontroldür, test yerine geçmez.
