@@ -20,6 +20,7 @@ let searchQuery = "";
 let pinBuffer = "";
 let pinMode = "";
 let pinSetupFirst = "";
+let changingPin = false; // true: re-encrypt existing accounts instead of starting empty
 
 // In-memory decrypted state (dies when popup closes)
 let aesKey = null;        // CryptoKey — derived from PIN
@@ -256,48 +257,48 @@ async function loadAccounts() {
     return [];
   }
 
-  try {
-    accountsCache = await decryptData(aesKey, enc.iv, enc.ciphertext);
-  } catch {
-    accountsCache = [];
-  }
+  // A read failure must never look like an empty list: the next save would
+  // overwrite the real data. Let it throw and leave accountsCache null.
+  const accounts = await decryptData(aesKey, enc.iv, enc.ciphertext);
+  if (!Array.isArray(accounts)) throw new Error("Saved accounts are not readable");
+  accountsCache = accounts;
   return accountsCache;
 }
 
-// Encrypt + save accounts
+// Encrypt + save accounts. Refuses to write unless the stored list was read first.
 async function saveAccounts(accounts) {
-  accountsCache = accounts;
-  if (!aesKey) return;
+  if (!aesKey || accountsCache === null) throw new Error("Accounts are not loaded");
   const enc = await encryptData(aesKey, accounts);
   await chrome.storage.local.set({ [ENCRYPTED_KEY]: enc });
+  accountsCache = accounts;
 }
 
-// Merge pending accounts from service worker (encrypted with pending key)
+// Same name with a different secret is a different account.
+// Keep in sync with service-worker.js.
+function isSameAccount(a, b) {
+  const norm = s => String(s || "").replace(/[\s=]/g, "").toUpperCase();
+  return a.issuer === b.issuer && a.label === b.label && norm(a.secret) === norm(b.secret);
+}
+
+// Merge pending accounts from service worker (encrypted with pending key).
+// Throws if the queue can't be read; the queue is then left in place.
 async function mergePendingAccounts() {
   const r = await chrome.storage.local.get([PENDING_KEY, PIN_HASH_KEY]);
-  const encPending = r[PENDING_KEY];
-  if (!encPending) return 0;
+  const stored = r[PENDING_KEY];
+  if (!stored) return 0;
 
-  let pending;
-  try {
+  let pending = stored;
+  // A plain array is what an interrupted PIN change left behind in v1.0.0
+  if (!Array.isArray(stored)) {
     const pendingKey = await derivePendingKey(r[PIN_HASH_KEY]);
-    pending = await decryptData(pendingKey, encPending.iv, encPending.ciphertext);
-  } catch {
-    // Can't decrypt — might be from old format, just clear it
-    await chrome.storage.local.remove(PENDING_KEY);
-    return 0;
+    pending = await decryptData(pendingKey, stored.iv, stored.ciphertext);
+    if (!Array.isArray(pending)) throw new Error("Pending accounts are not readable");
   }
 
-  if (!Array.isArray(pending) || pending.length === 0) {
-    await chrome.storage.local.remove(PENDING_KEY);
-    return 0;
-  }
-
-  const accounts = await loadAccounts();
+  const accounts = [...await loadAccounts()];
   let added = 0;
   for (const acc of pending) {
-    const isDup = accounts.some(a => a.issuer === acc.issuer && a.label === acc.label);
-    if (!isDup) {
+    if (!accounts.some(a => isSameAccount(a, acc))) {
       accounts.push(acc);
       added++;
     }
@@ -307,6 +308,17 @@ async function mergePendingAccounts() {
   }
   await chrome.storage.local.remove(PENDING_KEY);
   return added;
+}
+
+// Merge after unlock/setup and tell the user the outcome
+async function mergePendingAndNotify() {
+  try {
+    const added = await mergePendingAccounts();
+    if (added > 0) showToast(`${added} new account(s) added`);
+  } catch (err) {
+    console.error("Local2FA: pending merge failed:", err);
+    showToast("Newly saved accounts could not be read. Nothing was deleted.");
+  }
 }
 
 // ─── TOTP ────────────────────────────────────────────
@@ -383,12 +395,13 @@ async function init() {
 
 // ─── PIN Setup ───────────────────────────────────────
 
-function startPinSetup() {
+function startPinSetup(changing = false) {
+  changingPin = changing;
   pinBuffer = "";
   pinSetupFirst = "";
   pinMode = "setup-new";
   showScreen("pinSetup");
-  document.getElementById("pin-setup-title").textContent = "Create a PIN";
+  document.getElementById("pin-setup-title").textContent = changing ? "Choose a new PIN" : "Create a PIN";
   document.getElementById("pin-setup-desc").textContent = "Set a 4\u20136 digit PIN to protect your accounts. Never leaves your device.";
   document.getElementById("pin-setup-hint").style.display = "";
   document.getElementById("pin-setup-error").style.display = "none";
@@ -443,29 +456,54 @@ async function submitPinSetup() {
       return;
     }
 
-    // Create encrypted storage with salted PBKDF2 PIN hash
-    currentPin = pinBuffer;
-    const pinHashSalt = generateSalt();
-    const encSalt = generateSalt();
-    const hash = await hashPinPBKDF2(currentPin, pinHashSalt);
-    aesKey = await deriveAESKey(currentPin, encSalt);
-
-    accountsCache = [];
-    const enc = await encryptData(aesKey, []);
-    await chrome.storage.local.set({
-      [PIN_HASH_KEY]: hash,
-      [PIN_HASH_SALT_KEY]: pinHashSalt,
-      [SALT_KEY]: encSalt,
-      [ENCRYPTED_KEY]: enc,
-    });
-
-    // Merge any pending accounts from service worker
-    const added = await mergePendingAccounts();
+    const newPin = pinBuffer;
+    pinMode = "setup-saving"; // ignore a second submit while keys are derived
+    try {
+      await savePin(newPin);
+    } catch (err) {
+      console.error("Local2FA: PIN setup failed:", err);
+      startPinSetup(changingPin);
+      errorEl.textContent = changingPin
+        ? "PIN not changed. Your old PIN and accounts are intact."
+        : "Could not save PIN. Try again.";
+      errorEl.style.display = "";
+      return;
+    }
 
     showScreen("accounts");
     startAccountView();
-    if (added > 0) showToast(`${added} account(s) added`);
+    if (changingPin) showToast("PIN changed");
+    else await mergePendingAndNotify();
+    renderAccounts();
   }
+}
+
+// Store a new PIN. On PIN change the accounts are re-encrypted in memory and
+// everything is replaced in one write, so closing midway keeps the old PIN valid.
+async function savePin(pin) {
+  const pinHashSalt = generateSalt();
+  const encSalt = generateSalt();
+  const hash = await hashPinPBKDF2(pin, pinHashSalt);
+  const newKey = await deriveAESKey(pin, encSalt);
+
+  let accounts = [];
+  if (changingPin) {
+    // The pending queue is tied to the old PIN hash: merge it while it is readable
+    await mergePendingAccounts();
+    if (accountsCache === null) throw new Error("Accounts are not loaded");
+    accounts = accountsCache;
+  }
+
+  const enc = await encryptData(newKey, accounts);
+  await chrome.storage.local.set({
+    [PIN_HASH_KEY]: hash,
+    [PIN_HASH_SALT_KEY]: pinHashSalt,
+    [SALT_KEY]: encSalt,
+    [ENCRYPTED_KEY]: enc,
+  });
+  aesKey = newKey;
+  accountsCache = accounts;
+  currentPin = pin;
 }
 
 // ─── PIN Unlock ──────────────────────────────────────
@@ -532,28 +570,37 @@ async function handlePinUnlockKey(key) {
 
 async function submitPinUnlock() {
   const errorEl = document.getElementById("pin-unlock-error");
-  if (pinBuffer.length < MIN_PIN_LENGTH) return;
+  const pin = pinBuffer; // keys pressed while hashing must not change it
+  if (pin.length < MIN_PIN_LENGTH) return;
 
   const stored = await getPinHash();
   if (!stored) return;
-  const inputHash = await hashPinPBKDF2(pinBuffer, stored.salt);
+  const inputHash = await hashPinPBKDF2(pin, stored.salt);
 
   if (inputHash === stored.hash) {
     await setFailedAttempts(0);
 
     // Derive AES key and decrypt
-    currentPin = pinBuffer;
-    const saltResult = await chrome.storage.local.get(SALT_KEY);
-    const encSalt = saltResult[SALT_KEY];
-    aesKey = await deriveAESKey(currentPin, encSalt);
-    await loadAccounts();
-
-    // Merge pending
-    const added = await mergePendingAccounts();
+    try {
+      const saltResult = await chrome.storage.local.get(SALT_KEY);
+      aesKey = await deriveAESKey(pin, saltResult[SALT_KEY]);
+      await loadAccounts();
+    } catch (err) {
+      console.error("Local2FA: accounts could not be read:", err);
+      aesKey = null;
+      accountsCache = null;
+      pinBuffer = "";
+      renderPinDots("pin-unlock-dots", 0, MAX_PIN_LENGTH, false);
+      errorEl.textContent = "PIN is correct, but saved accounts could not be read. Nothing was changed.";
+      errorEl.style.display = "";
+      return;
+    }
+    currentPin = pin;
 
     showScreen("accounts");
     startAccountView();
-    if (added > 0) showToast(`${added} new account(s) added`);
+    await mergePendingAndNotify();
+    renderAccounts();
   } else {
     let attempts = await getFailedAttempts();
     attempts++;
@@ -884,15 +931,7 @@ function showAddModal() {
       return;
     }
 
-    const accounts = accountsCache || [];
-    const isDup = accounts.some(a => a.issuer === issuer && a.label === label);
-    if (isDup) {
-      errorEl.textContent = "Account with same issuer and label already exists";
-      errorEl.style.display = "";
-      return;
-    }
-
-    accounts.push({
+    const account = {
       issuer,
       label: label || issuer || "Account",
       secret,
@@ -900,7 +939,15 @@ function showAddModal() {
       digits,
       period,
       createdAt: Date.now(),
-    });
+    };
+    const accounts = accountsCache || [];
+    if (accounts.some(a => isSameAccount(a, account))) {
+      errorEl.textContent = "This account already exists";
+      errorEl.style.display = "";
+      return;
+    }
+
+    accounts.push(account);
 
     await saveAccounts(accounts);
     lastRenderedHash = "";
@@ -1017,20 +1064,8 @@ function bindAllEvents() {
   });
 
   // Change PIN
-  document.getElementById("btn-change-pin").addEventListener("click", async () => {
-    // Re-encrypt with new PIN: first decrypt current, then re-setup
-    const accounts = accountsCache || [];
-    // Clear crypto state
-    await chrome.storage.local.remove([PIN_HASH_KEY, PIN_HASH_SALT_KEY, SALT_KEY, ENCRYPTED_KEY]);
-    // Store accounts temporarily in pending so they survive PIN change
-    if (accounts.length > 0) {
-      await chrome.storage.local.set({ [PENDING_KEY]: accounts });
-    }
-    aesKey = null;
-    accountsCache = null;
-    currentPin = "";
-    startPinSetup();
-  });
+  // Nothing is touched on disk until the new PIN is confirmed (see savePin)
+  document.getElementById("btn-change-pin").addEventListener("click", () => startPinSetup(true));
 
   // Lock
   document.getElementById("btn-lock").addEventListener("click", () => {
@@ -1118,17 +1153,14 @@ async function handleImportConfirm() {
   if (!pendingImportData) return;
   const mode = document.querySelector('input[name="import-mode"]:checked').value;
   try {
-    const accounts = accountsCache || [];
-    if (mode === "replace") {
-      accountsCache = pendingImportData.accounts;
-    } else {
+    let accounts = pendingImportData.accounts;
+    if (mode !== "replace") {
+      accounts = [...(accountsCache || [])];
       for (const acc of pendingImportData.accounts) {
-        const isDup = accounts.some(a => a.issuer === acc.issuer && a.label === acc.label);
-        if (!isDup) accounts.push(acc);
+        if (!accounts.some(a => isSameAccount(a, acc))) accounts.push(acc);
       }
-      accountsCache = accounts;
     }
-    await saveAccounts(accountsCache);
+    await saveAccounts(accounts);
     showSettingsStatus(`Imported. ${accountsCache.length} accounts total`);
     document.getElementById("import-overlay").classList.add("hidden");
     pendingImportData = null;

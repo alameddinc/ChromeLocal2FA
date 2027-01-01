@@ -147,6 +147,8 @@ local2fa/
 4. Push to the branch (`git push origin feature/my-feature`)
 5. Open a Pull Request
 
+Run the tests with `node --test tests/data-loss.test.js` (no dependencies).
+
 Please follow [conventional commits](https://www.conventionalcommits.org/) for commit messages.
 
 ## License
